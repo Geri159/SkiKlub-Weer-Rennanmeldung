@@ -44,7 +44,7 @@ find public src -type f -exec chmod 640 {} +
 
 Bei Änderungen an `composer.json`: `composer install --no-dev` in der VM, dann dieselben Rechte für `vendor`.
 Bei Änderungen am Schema: die neue Migration einspielen, z. B.
-`mysql -u skweer_user -p skweer_test < sql/migration_001_klassen.sql` und danach `…/migration_002_familienwertung.sql` (`schema.sql` löscht alle Tabellen – nur für leere Datenbanken).
+`mysql -u skweer_user -p skweer_test < sql/migration_001_klassen.sql` und danach `…/migration_002_familienwertung.sql` und `…/migration_003_nenngeld.sql` (`schema.sql` löscht alle Tabellen – nur für leere Datenbanken).
 
 ## Fehlersuche
 

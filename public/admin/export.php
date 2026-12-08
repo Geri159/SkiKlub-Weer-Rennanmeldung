@@ -51,7 +51,7 @@ $info->getColumnDimension('B')->setWidth(90);
 /* ---------- Blatt Teilnehmer (für den Import) ---------- */
 $sh = $ss->createSheet();
 $sh->setTitle('Teilnehmer');
-$titel = ['ID', 'Nachname', 'Vorname', 'Jahrgang', 'Kategorie', 'Klasse', 'Mannschaft', 'Familie', 'E-Mail', 'Zeit'];
+$titel = ['ID', 'Nachname', 'Vorname', 'Jahrgang', 'Kategorie', 'Klasse', 'Mannschaft', 'Familie', 'E-Mail', 'Zeit', 'Nenngeld'];
 excel_kopf($sh, $titel);
 $row = 2;
 foreach ($teilnehmer as $t) {
@@ -59,6 +59,7 @@ foreach ($teilnehmer as $t) {
         (int) $t['id'], $t['nachname'], $t['vorname'], (int) $t['geburtsjahr'], $t['kategorie'], $t['klasse'],
         $t['mannschaft'] ?? '', (int) $t['familienwertung'] === 1 ? (string) $t['familie'] : '', $t['email'],
         zeit_text($t['zeit'], $t['status']),
+        (nenngeld_bezahlt($t) ? 'bezahlt' : 'offen') . (!empty($t['mannschaft_id']) ? ' (Mannschaft)' : ''),
     ]);
 }
 $letzte = max(2, $row - 1);
@@ -68,7 +69,7 @@ $sh->getStyle('J1:J' . $letzte)->getFill()->setFillType(Fill::FILL_SOLID)->getSt
 $sh->getStyle('J1')->getFill()->getStartColor()->setARGB('FFE6C96A');
 $sh->getColumnDimension('J')->setAutoSize(false);
 $sh->getColumnDimension('J')->setWidth(12);
-$sh->setAutoFilter('A1:J' . $letzte);
+$sh->setAutoFilter('A1:K' . $letzte);
 
 /* ---------- Blatt Einzelwertung ---------- */
 $ew = einzelwertung($teilnehmer);

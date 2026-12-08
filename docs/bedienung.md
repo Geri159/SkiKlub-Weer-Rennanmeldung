@@ -18,6 +18,7 @@ Nach dem Anmeldeschluss ist keine Anmeldung mehr möglich. Doppelte Personen und
 |---|---|---|
 | Rennen, Teilnehmer, Wertungen ansehen | ja | ja |
 | Excel exportieren, Zeiten importieren | ja | ja |
+| Nenngeld abhaken | ja | ja |
 | Rennen anlegen, bearbeiten, löschen | ja | – |
 | Personen und Mannschaften löschen | ja | – |
 | Ergebnisse veröffentlichen | ja | – |
@@ -62,3 +63,10 @@ Die Klasse ergibt sich aus dem Jahrgang nach einer Tabelle (z. B. Schüler: Jahr
   Teilnehmerliste, Wertungen und Ergebnisse dieses Rennens; „Aus Vorlage übernehmen“ setzt sie zurück.
 - Neue Klasse: in eine leere Zeile eintragen. Klasse entfernen: Zeile leeren. Jahrgänge dürfen sich nicht überschneiden.
 - Passt jemand in keine Klasse, steht bei ihm „–“ und beim Rennen erscheint ein gelber Hinweis.
+
+## Nenngeld
+
+- **Einzelanmeldung:** In der Teilnehmerliste beim Rennen in der Spalte „Nenngeld“ auf „offen“ klicken → „✓ bezahlt“.
+- **Mannschaft:** Im Reiter „Mannschaftswertung“ je Mannschaft abhaken; in der Teilnehmerliste steht dann bei allen Mitgliedern „bezahlt (Mannschaft)“.
+- Zurücksetzen: auf „✓ bezahlt“ klicken (mit Rückfrage). Oben beim Rennen steht, wie viele Einzel und Mannschaften bezahlt haben.
+- Mit „Nenngeld“ im Suchfeld bzw. Klick auf den Spaltenkopf sortieren lassen sich offene Zahlungen schnell finden.

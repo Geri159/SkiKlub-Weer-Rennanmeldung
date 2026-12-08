@@ -51,9 +51,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
            FROM mannschaft m JOIN rennen r ON r.id = m.rennen_id ORDER BY r.datum, m.name'
     )->fetchAll();
     excel_blatt($ss, 'Mannschaften',
-        ['ID', 'Rennen-ID', 'Rennen', 'Mannschaft', 'E-Mail Ansprechperson', 'Mitglieder', 'Angemeldet'],
+        ['ID', 'Rennen-ID', 'Rennen', 'Mannschaft', 'E-Mail Ansprechperson', 'Mitglieder', 'Nenngeld bezahlt am', 'Angemeldet'],
         array_map(fn($m) => [
-            (int) $m['id'], (int) $m['rennen_id'], $m['rennen'], $m['name'], $m['kontakt_email'], (int) $m['anzahl'], (string) $m['erstellt_am'],
+            (int) $m['id'], (int) $m['rennen_id'], $m['rennen'], $m['name'], $m['kontakt_email'], (int) $m['anzahl'], (string) ($m['bezahlt_am'] ?? ''), (string) $m['erstellt_am'],
         ], $mannschaften)
     );
 
@@ -66,12 +66,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     )->fetchAll();
     excel_blatt($ss, 'Teilnehmer',
         ['ID', 'Rennen-ID', 'Rennen', 'Nachname', 'Vorname', 'Jahrgang', 'Kategorie', 'Klasse', 'E-Mail', 'Mannschaft',
-         'Familienwertung', 'Familie', 'Zeit', 'Status', 'Einwilligung am', 'Angemeldet'],
+         'Familienwertung', 'Familie', 'Zeit', 'Status', 'Nenngeld', 'Einwilligung am', 'Angemeldet'],
         array_map(fn($t) => [
             (int) $t['id'], (int) $t['rennen_id'], $t['rennen'], $t['nachname'], $t['vorname'], (int) $t['geburtsjahr'],
             $t['kategorie'], klasse((int) $t['geburtsjahr'], (int) $t['rennen_id']), $t['email'], $t['mannschaft'] ?? '',
             (int) $t['familienwertung'] === 1 ? 'ja' : 'nein', $t['familie'] ?? '',
             $t['zeit'] !== null ? zeit_format((float) $t['zeit']) : '', $t['status'] ?? '',
+            $t['mannschaft_id'] ? 'über Mannschaft' : ($t['bezahlt_am'] ? 'bezahlt ' . $t['bezahlt_am'] : 'offen'),
             (string) $t['einwilligung_am'], (string) $t['erstellt_am'],
         ], $teilnehmer)
     );

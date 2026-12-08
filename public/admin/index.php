@@ -9,13 +9,28 @@ require (require __DIR__ . '/../app_root.php') . '/src/bootstrap.php';
 $user = require_login();
 $admin = $user['rolle'] === 'admin';
 
-/* ---------- Aktionen (nur POST, nur Administrator) ---------- */
+/* ---------- Aktionen (nur POST; Nenngeld alle Rollen, sonst nur Administrator) ---------- */
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $rennenId = (int) ($_POST['rennen'] ?? 0);
     $aktion = (string) ($_POST['aktion'] ?? '');
     $zurueck = 'index.php?rennen=' . $rennenId . '&tab=' . urlencode((string) ($_POST['tab'] ?? 'tn'));
+
+    // Nenngeld dürfen Administratoren und Auswerter abhaken (z. B. im Rennbüro)
+    if ($aktion === 'nenngeld') {
+        $art = (string) ($_POST['art'] ?? '');
+        $tabelle = $art === 'mannschaft' ? 'mannschaft' : 'teilnehmer';
+        $bezahlt = (int) ($_POST['wert'] ?? 0) === 1;
+        $sql = "UPDATE $tabelle SET bezahlt_am = " . ($bezahlt ? 'NOW()' : 'NULL') . ' WHERE id = ? AND rennen_id = ?'
+            . ($tabelle === 'teilnehmer' ? ' AND mannschaft_id IS NULL' : '');
+        $stmt = db()->prepare($sql);
+        $stmt->execute([(int) ($_POST['id'] ?? 0), $rennenId]);
+        if ($stmt->rowCount()) {
+            app_log('app.log', "Nenngeld $tabelle " . (int) $_POST['id'] . ' ' . ($bezahlt ? 'bezahlt' : 'offen') . " ({$user['benutzername']})");
+        }
+        redirect($zurueck . '#' . ($tabelle === 'mannschaft' ? 'm' : 't') . (int) ($_POST['id'] ?? 0));
+    }
 
     if (!$admin) {
         flash_set('fehler', 'Dafür fehlen die Rechte.');
@@ -77,10 +92,15 @@ if (!isset($tabs[$tab])) {
 
 $teilnehmer = $rennen ? teilnehmer_liste($rennen) : [];
 $mannschaftIds = [];
+$mannschaftBezahlt = [];
 if ($rennen) {
-    $stmt = db()->prepare('SELECT name, id FROM mannschaft WHERE rennen_id = ?');
+    $stmt = db()->prepare('SELECT name, id, bezahlt_am FROM mannschaft WHERE rennen_id = ?');
     $stmt->execute([$rennen['id']]);
-    $mannschaftIds = $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
+    $mannschaftBezahlt = [];
+    foreach ($stmt->fetchAll() as $m) {
+        $mannschaftIds[$m['name']] = (int) $m['id'];
+        $mannschaftBezahlt[$m['name']] = $m['bezahlt_am'] !== null;
+    }
 }
 
 admin_kopf('Rennen', $user, 'rennen');
@@ -118,7 +138,13 @@ admin_kopf('Rennen', $user, 'rennen');
         · <?= mit_familienwertung($rennen) ? 'mit Familienwertung' : 'ohne Familienwertung' ?>
         · Anmeldeschluss <?= e(datum_format($rennen['anmeldeschluss'] ?: $rennen['datum'])) ?>
       </div>
-      <div class="hinweis"><?= count($teilnehmer) ?> Teilnehmer:innen · <?= $mitZeit ?> mit Zeit</div>
+      <?php
+        $einzel = array_filter($teilnehmer, fn($t) => empty($t['mannschaft_id']));
+        $einzelBez = count(array_filter($einzel, 'nenngeld_bezahlt'));
+        $mBez = count(array_filter($mannschaftBezahlt));
+      ?>
+      <div class="hinweis"><?= count($teilnehmer) ?> Teilnehmer:innen · <?= $mitZeit ?> mit Zeit
+        · Nenngeld bezahlt: <?= $einzelBez ?> von <?= count($einzel) ?> Einzel<?php if ($mannschaftBezahlt): ?>, <?= $mBez ?> von <?= count($mannschaftBezahlt) ?> Mannschaften<?php endif; ?></div>
     </div>
 
     <div class="werkzeugleiste">
@@ -176,13 +202,14 @@ admin_kopf('Rennen', $user, 'rennen');
             <th data-typ="text">Mannschaft</th>
             <?php if (mit_familienwertung($rennen)): ?><th data-typ="text">Familie</th><?php endif; ?>
             <th data-typ="zahl" class="zahl">Zeit</th>
+            <th data-typ="text">Nenngeld</th>
             <?php if ($admin): ?><th class="ohne-sort"><span class="sr-only">Aktion</span></th><?php endif; ?>
           </tr></thead>
           <tbody>
           <?php foreach ($teilnehmer as $t):
               $sortZeit = hat_zeit($t) ? sprintf('%.2f', $t['zeit']) : (($t['status'] ?? null) ? '90000' : '99999');
           ?>
-            <tr>
+            <tr id="t<?= (int) $t['id'] ?>">
               <td class="zahl grau"><?= (int) $t['id'] ?></td>
               <td data-sort="<?= e($t['nachname'] . ' ' . $t['vorname']) ?>">
                 <strong><?= e($t['nachname']) ?></strong> <?= e($t['vorname']) ?>
@@ -194,6 +221,13 @@ admin_kopf('Rennen', $user, 'rennen');
               <td><?= e($t['mannschaft'] ?? '') ?></td>
               <?php if (mit_familienwertung($rennen)): ?><td><?= (int) $t['familienwertung'] === 1 ? e($t['familie'] ?: 'Familie ' . $t['nachname']) : '' ?></td><?php endif; ?>
               <td class="zahl" data-sort="<?= $sortZeit ?>"><?= hat_zeit($t) || ($t['status'] ?? null) ? e(zeit_oder_status($t)) : '<span class="grau">–</span>' ?></td>
+              <td data-sort="<?= nenngeld_bezahlt($t) ? 'bezahlt' : 'offen' ?>">
+                <?php if (!empty($t['mannschaft_id'])): ?>
+                  <span class="<?= nenngeld_bezahlt($t) ? 'nenngeld-ok' : 'nenngeld-offen' ?>" title="Nenngeld wird je Mannschaft bezahlt"><?= nenngeld_bezahlt($t) ? '✓ bezahlt' : 'offen' ?> <span class="grau">(Mannschaft)</span></span>
+                <?php else: ?>
+                  <?= nenngeld_knopf('teilnehmer', (int) $t['id'], (int) $rennen['id'], nenngeld_bezahlt($t), $t['vorname'] . ' ' . $t['nachname']) ?>
+                <?php endif; ?>
+              </td>
               <?php if ($admin): ?>
               <td class="aktion"><?= post_button('index.php', ['aktion' => 'teilnehmer_loeschen', 'rennen' => $rennen['id'], 'id' => $t['id'], 'tab' => 'tn'],
                   "{$t['vorname']} {$t['nachname']} löschen", 'btn-icon',
@@ -217,7 +251,7 @@ admin_kopf('Rennen', $user, 'rennen');
       <?php else: ?>
       <div class="tabelle-box">
         <table class="liste streifen">
-          <thead><tr><th>Rang</th><th><?= $tab === 'team' ? 'Mannschaft' : 'Familie' ?></th><th>Mitglieder (Zeit)</th><th class="zahl">Summe</th><?php if ($admin && $tab === 'team'): ?><th></th><?php endif; ?></tr></thead>
+          <thead><tr><th>Rang</th><th><?= $tab === 'team' ? 'Mannschaft' : 'Familie' ?></th><th>Mitglieder (Zeit)</th><th class="zahl">Summe</th><?php if ($tab === 'team'): ?><th>Nenngeld</th><?php endif; ?><?php if ($admin && $tab === 'team'): ?><th></th><?php endif; ?></tr></thead>
           <tbody>
           <?php foreach ($liste as $g): ?>
             <tr>
@@ -225,6 +259,10 @@ admin_kopf('Rennen', $user, 'rennen');
               <td><strong><?= e($g['name']) ?></strong></td>
               <td class="umbruch"><?= e(implode(', ', array_map(fn($t) => $t['vorname'] . ' ' . $t['nachname'] . ' (' . zeit_oder_status($t) . ')', $g['alle']))) ?></td>
               <td class="zahl"><?= $g['ok'] ? e(zeit_format($g['summe'])) : 'nicht gewertet' ?></td>
+              <?php if ($tab === 'team'): ?>
+              <td id="m<?= (int) ($mannschaftIds[$g['name']] ?? 0) ?>"><?= isset($mannschaftIds[$g['name']])
+                  ? nenngeld_knopf('mannschaft', $mannschaftIds[$g['name']], (int) $rennen['id'], $mannschaftBezahlt[$g['name']], 'Mannschaft ' . $g['name']) : '' ?></td>
+              <?php endif; ?>
               <?php if ($admin && $tab === 'team'): ?>
               <td class="aktion"><?= isset($mannschaftIds[$g['name']]) ? post_button('index.php', ['aktion' => 'mannschaft_loeschen', 'rennen' => $rennen['id'], 'id' => $mannschaftIds[$g['name']], 'tab' => 'team'],
                   "Mannschaft {$g['name']} löschen", 'btn-icon', "Mannschaft „{$g['name']}“ mit allen Mitgliedern löschen?", ICON_LOESCHEN) : '' ?></td>
