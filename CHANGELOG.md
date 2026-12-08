@@ -5,6 +5,7 @@ Versionsnummern nach dem Schema Haupt.Neben.Korrektur.
 
 ## [Unveröffentlicht]
 ### Neu
+- `tools/update-rennanmeldung.ps1`: neuen Stand mit einem Befehl auf die Test-VM bringen (Pull, Tests, Kopieren, Rechte)
 - Excel-Export eines Rennens: Blätter Info, Teilnehmer (mit ID und Zeit-Spalte), Einzel-, Mannschafts- und Familienwertung
 - Zeit-Import aus der exportierten Datei mit Vorschau, Prüfung (Format, unbekannte/doppelte ID, falsches Rennen) und Übernahme
 - Öffentliche Ergebnislisten (Einzel nach Klasse, Mannschaft, Familie), nur nach Freigabe

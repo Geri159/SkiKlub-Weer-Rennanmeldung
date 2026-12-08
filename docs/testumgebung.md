@@ -19,6 +19,16 @@ Besitzer `geri:www-data`; Ordner `750`, Dateien `640` (PHP liest alles, schreibt
 
 ## Neue Version hochladen (vom Windows-Laptop)
 
+Kurzweg mit Skript (im Projektordner, PowerShell):
+
+```powershell
+.\tools\update-rennanmeldung.ps1            # git pull, Tests, kopieren, Rechte setzen
+.\tools\update-rennanmeldung.ps1 -Composer  # wenn composer.json geändert wurde
+```
+
+Falls Windows das Skript blockiert, einmalig `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+Von Hand geht es so:
+
 ```powershell
 scp -r public src test:/var/www/skweer-anmeldung/
 ```
