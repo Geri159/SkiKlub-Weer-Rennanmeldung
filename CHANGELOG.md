@@ -5,6 +5,7 @@ Versionsnummern nach dem Schema Haupt.Neben.Korrektur.
 
 ## [Unveröffentlicht]
 ### Neu
+- Vereinslogo als Vektorgrafik (`public/assets/bilder/logo.svg`, aus dem JPG nachgezeichnet) im Kopf der öffentlichen Seiten und der Verwaltung; Favicon und Apple-Touch-Icon; Schalter `app.kopf_logo`
 - Öffentliche Startliste je Rennen (`startliste.php`), Button „Startliste“ auf der Rennkarte ab der ersten Anmeldung; gruppiert nach Klasse und Kategorie, Reiter „Mannschaften“
 - Nenngeld in der Verwaltung abhaken: Einzelanmeldung je Person, Mannschaft je Mannschaft; Zähler beim Rennen; Spalte in Export und Sicherung
 - `sql/migration_003_nenngeld.sql`

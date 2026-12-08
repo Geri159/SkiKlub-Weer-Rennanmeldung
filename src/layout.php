@@ -18,10 +18,21 @@ function seite_kopf(string $titel): void
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($titel) ?> – <?= e($verein) ?></title>
 <link rel="stylesheet" href="assets/style.css">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/bilder/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/bilder/apple-touch-icon.png">
 </head>
 <body>
 <main class="seite">
-<?php if ($home !== ''): ?>
+<?php if (cfg('app.kopf_logo', true)): ?>
+<div class="seiten-kopf">
+  <a class="logo-link" href="<?= e($home !== '' ? $home : 'index.php') ?>" target="_top">
+    <img src="assets/bilder/logo.svg" alt="Logo <?= e($verein) ?>" width="60" height="72">
+  </a>
+  <?php if ($home !== ''): ?>
+  <a class="zurueck-home" href="<?= e($home) ?>" target="_top">← Zur Homepage des <?= e($verein) ?></a>
+  <?php endif; ?>
+</div>
+<?php elseif ($home !== ''): ?>
 <p class="zurueck-home"><a href="<?= e($home) ?>" target="_top">← Zur Homepage des <?= e($verein) ?></a></p>
 <?php endif; ?>
 <?php

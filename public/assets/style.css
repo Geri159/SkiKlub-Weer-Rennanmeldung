@@ -11,6 +11,10 @@ a:hover { color: #003A7D; }
 
 .seite { max-width: 1200px; margin: 0 auto; padding: 24px 24px 64px; }
 .zurueck-home { margin: 0 0 16px; font-size: 14px; }
+.seiten-kopf { display: flex; align-items: center; gap: 16px; margin: 0 0 18px; }
+.seiten-kopf .zurueck-home { margin: 0; }
+.logo-link { display: inline-flex; flex: none; }
+.logo-link img { display: block; height: 72px; width: auto; }
 
 h1 { margin: 0 0 6px; font-weight: 400; font-style: italic; color: #0F35B7; font-size: 32px; line-height: 1.2; }
 h2 { margin: 0 0 12px; font-size: 18px; }
