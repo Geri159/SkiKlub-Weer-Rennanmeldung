@@ -1,0 +1,19 @@
+{
+    "name": "skweer/rennanmeldung",
+    "description": "Online-Anmeldung, Wertung und Ergebnislisten für Skirennen des Skiklub Weer",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.1",
+        "ext-pdo_mysql": "*",
+        "ext-mbstring": "*",
+        "phpoffice/phpspreadsheet": "^2.2 || ^3.0 || ^4.0 || ^5.0"
+    },
+    "config": {
+        "platform": {
+            "php": "8.1.0"
+        },
+        "optimize-autoloader": true,
+        "sort-packages": true
+    }
+}

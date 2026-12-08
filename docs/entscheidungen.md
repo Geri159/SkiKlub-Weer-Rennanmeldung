@@ -1,0 +1,21 @@
+# Entscheidungen
+
+| Thema | Entscheidung | Warum |
+|---|---|---|
+| Technik | PHP ohne Framework, MySQL | Verein hat nur Webhosting mit PHP und MySQL, keinen eigenen Server |
+| PHP-Version | Code für PHP 8.1, Composer auf 8.1 festgelegt | Verein läuft auf 8.1, Test-VM auf 8.3 – Code muss auf beiden laufen |
+| Einbindung | Link (empfohlen) oder iframe in Siquando | Siquando erzeugt statische Seiten; die Anmeldung läuft als eigener PHP-Ordner daneben |
+| Optik | Open Sans, Blau #0F35B7/#004DA5, eckige Buttons, Hintergrund #EBEBEB | übernommen von skweer.at, damit die Anmeldung wie ein Teil der Homepage wirkt |
+| Mannschaften | Mannschaft wird zuerst angelegt, darunter die Fahrer | keine Zuordnungsfehler durch Tippfehler im Mannschaftsnamen |
+| Mannschaftsgröße | pro Rennen einstellbar (2–10), alle Plätze Pflicht; Zahl der gewerteten Zeiten ebenfalls einstellbar | Wunsch Verein; Wertung muss zur Größe passen |
+| Rennart | Einzel, Mannschaft oder kombiniert pro Rennen | Anmeldeformular zeigt nur die passenden Möglichkeiten |
+| Wertung | Mannschaft und Familie: Summe der n besten Zeiten; weniger Zeiten = nicht gewertet; DNF/DNS/DSQ zählen nicht | einfache, nachvollziehbare Regel; n pro Rennen einstellbar |
+| Altersklassen | aus Geburtsjahr, Alter im Jahr des Rennens; Grenzen in `config.php` | Grenzen sind noch frei gewählt (Kinder ≤10, Schüler ≤15, Jugend ≤19, Allgemein ≤49, Senioren) |
+| Benutzer | global für alle Rennen; Rollen Administrator und Auswerter | Wunsch Verein |
+| Passwörter | `password_hash`, mind. 12 Zeichen; Sperre nach 5 Fehlversuchen in 15 Minuten | Schutz gegen Raten |
+| Zurücksetzen | Administrator setzt neues Passwort, kein Mail-Link | weniger Aufwand am Hosting, für wenige Vereinsleute ausreichend |
+| Datenschutz | Pflicht-Einwilligung zur Veröffentlichung in Ergebnislisten; öffentlich nur Name, Jahrgang, Klasse, Mannschaft, Zeit | DSGVO; E-Mail-Adressen nie öffentlich. Mit der Datenschutzerklärung des Vereins abgleichen |
+| Ergebnisse | erst nach Freigabe durch einen Administrator öffentlich | Auswerter können in Ruhe Zeiten eintragen |
+| Zeiten | Export mit ID-Spalte, Zeiten in Excel eintragen, Import mit Vorschau | Zuordnung über die ID statt über Namen |
+| Spam | CSRF-Token und unsichtbares Honeypot-Feld, kein Captcha | ohne externe Dienste und ohne Hürde für Menschen |
+| Testumgebung | eigene VM am Heimserver statt SQL Server am Laptop | gleiche Datenbank (MySQL) wie beim Hoster |

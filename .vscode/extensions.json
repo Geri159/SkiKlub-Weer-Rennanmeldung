@@ -1,6 +1,7 @@
 {
   "recommendations": [
     "editorconfig.editorconfig",
-    "streetsidesoftware.code-spell-checker-german"
+    "streetsidesoftware.code-spell-checker-german",
+    "bmewburn.vscode-intelephense-client"
   ]
 }
