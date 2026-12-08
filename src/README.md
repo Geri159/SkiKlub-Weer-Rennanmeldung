@@ -9,6 +9,7 @@ PHP-Code, der nie direkt aufgerufen wird (`.htaccess` sperrt den Ordner). Die Se
 | `helpers.php` | Datenbank (PDO), Ausgabe (`e()`), Session, CSRF, Login/Rollen, Mail, Log, Altersklassen, Formularfelder |
 | `wertung.php` | Teilnehmerliste, Einzel-, Mannschafts- und Familienwertung |
 | `zeitimport.php` | Prüfung der Zeilen beim Zeit-Import (ohne PhpSpreadsheet, damit testbar) |
+| `excel.php` | Excel-Hilfen (PhpSpreadsheet): Zeile, Kopfzeile, Blatt, Download; Text immer als Text |
 | `layout.php` | Seitenrahmen der öffentlichen Seiten |
 | `admin_layout.php` | Seitenrahmen der Verwaltung, POST-Buttons mit Rückfrage |
 
