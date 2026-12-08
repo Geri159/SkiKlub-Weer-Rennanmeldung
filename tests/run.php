@@ -31,6 +31,14 @@ function pruefe(string $name, mixed $ist, mixed $soll): void
     echo "  FEHLER $name\n         erwartet: " . var_export($soll, true) . "\n         erhalten: " . var_export($ist, true) . "\n";
 }
 
+const TESTKLASSEN = [
+    ['name' => 'Kinder', 'von' => 2017, 'bis' => 2026],
+    ['name' => 'Schüler', 'von' => 2012, 'bis' => 2016],
+    ['name' => 'Jugend', 'von' => 2008, 'bis' => 2011],
+    ['name' => 'Allgemein', 'von' => 1978, 'bis' => 2007],
+    ['name' => 'Senioren', 'von' => 1920, 'bis' => 1977],
+];
+
 /** Teilnehmer für Tests bauen. */
 function tn(string $vorname, string $nachname, int $jahr, string $kat, ?float $zeit, ?string $status = null, ?string $team = null, ?string $familie = null): array
 {
@@ -38,7 +46,8 @@ function tn(string $vorname, string $nachname, int $jahr, string $kat, ?float $z
         'vorname' => $vorname, 'nachname' => $nachname, 'geburtsjahr' => $jahr, 'kategorie' => $kat,
         'zeit' => $zeit, 'status' => $status, 'mannschaft' => $team,
         'familienwertung' => $familie !== null ? 1 : 0, 'familie' => $familie,
-        'klasse' => klasse($jahr, '2027-01-23'),
+        'klasse' => klasse_aus_tabelle(TESTKLASSEN, $jahr),
+        'klasse_sort' => array_search(klasse_aus_tabelle(TESTKLASSEN, $jahr), array_column(TESTKLASSEN, 'name'), true),
     ];
 }
 
@@ -68,13 +77,25 @@ pruefe('Zeit als Text', zeit_text(58.42, null), '0:58,42');
 pruefe('Status als Text', zeit_text(null, 'DSQ'), 'DSQ');
 pruefe('keine Zeit als Text', zeit_text(null, null), '');
 
-echo "Altersklassen (Rennen 2027)\n";
-pruefe('2017 = Kinder (10)', klasse(2017, '2027-01-23'), 'Kinder');
-pruefe('2016 = Schüler (11)', klasse(2016, '2027-01-23'), 'Schüler');
-pruefe('2012 = Schüler (15)', klasse(2012, '2027-01-23'), 'Schüler');
-pruefe('2011 = Jugend (16)', klasse(2011, '2027-01-23'), 'Jugend');
-pruefe('1985 = Allgemein', klasse(1985, '2027-01-23'), 'Allgemein');
-pruefe('1977 = Senioren (50)', klasse(1977, '2027-01-23'), 'Senioren');
+echo "Klassen nach Jahrgangstabelle\n";
+pruefe('2017 = Kinder', klasse_aus_tabelle(TESTKLASSEN, 2017), 'Kinder');
+pruefe('2016 = Schüler', klasse_aus_tabelle(TESTKLASSEN, 2016), 'Schüler');
+pruefe('2011 = Jugend', klasse_aus_tabelle(TESTKLASSEN, 2011), 'Jugend');
+pruefe('1985 = Allgemein', klasse_aus_tabelle(TESTKLASSEN, 1985), 'Allgemein');
+pruefe('1977 = Senioren', klasse_aus_tabelle(TESTKLASSEN, 1977), 'Senioren');
+pruefe('kein Treffer', klasse_aus_tabelle(TESTKLASSEN, 1900), '–');
+pruefe('leere Tabelle', klasse_aus_tabelle([], 2000), '–');
+[$k, $f] = klassen_pruefen([
+    ['name' => 'Jugend', 'von' => '2008', 'bis' => '2011'],
+    ['name' => 'Kinder', 'von' => '2017', 'bis' => '2026'],
+    ['name' => '', 'von' => '', 'bis' => ''],
+]);
+pruefe('gültige Tabelle, jüngste zuerst', [array_column($k, 'name'), $f], [['Kinder', 'Jugend'], []]);
+pruefe('Lücke 2012–2016 erkannt', klassen_luecken($k), [2012, 2013, 2014, 2015, 2016]);
+[, $f] = klassen_pruefen([['name' => 'A', 'von' => '2010', 'bis' => '2015'], ['name' => 'B', 'von' => '2015', 'bis' => '2020']]);
+pruefe('Überschneidung erkannt', count($f), 1);
+[, $f] = klassen_pruefen([['name' => 'A', 'von' => '2015', 'bis' => '2010'], ['name' => '', 'von' => '2001', 'bis' => '2002'], ['name' => 'C', 'von' => '15', 'bis' => '2010']]);
+pruefe('von > bis, Name fehlt, Jahr zweistellig', count($f), 3);
 
 echo "Anmeldeschluss\n";
 pruefe('offen', anmeldung_offen(['anmeldeschluss' => '2099-01-01', 'datum' => '2099-01-02']), true);

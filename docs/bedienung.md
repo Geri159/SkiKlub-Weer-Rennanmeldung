@@ -22,6 +22,7 @@ Nach dem Anmeldeschluss ist keine Anmeldung mehr möglich. Doppelte Personen und
 | Personen und Mannschaften löschen | ja | – |
 | Ergebnisse veröffentlichen | ja | – |
 | Benutzer verwalten | ja | – |
+| Klassen pflegen | ja | – |
 | Datensicherung herunterladen | ja | – |
 | Eigenes Passwort ändern | ja | ja |
 
@@ -50,3 +51,13 @@ Name, Jahrgang, Mannschaft und Zeit. „Veröffentlichung zurückziehen“ blend
 Unter „Datensicherung“ lädt ein Administrator alle Daten als eine Excel-Datei herunter (Blätter Info, Rennen,
 Mannschaften, Teilnehmer, Benutzer; ohne Passwörter). Empfehlung: vor und nach jedem Rennen. Die Datei enthält
 personenbezogene Daten und gehört an einen sicheren Ort. Unabhängig davon sichert der Hoster die Datenbank.
+
+## Klassen
+
+Die Klasse ergibt sich aus dem Jahrgang nach einer Tabelle (z. B. Schüler: Jahrgang 2012 bis 2016).
+
+- **Vorlage** (Verwaltung → Klassen): gilt für neu angelegte Rennen. Zur neuen Saison „Alle Jahrgänge + 1“.
+- **Je Rennen** (beim Rennen → Klassen): Kopie der Vorlage, die nur für dieses Rennen gilt. Änderungen wirken sofort auf
+  Teilnehmerliste, Wertungen und Ergebnisse dieses Rennens; „Aus Vorlage übernehmen“ setzt sie zurück.
+- Neue Klasse: in eine leere Zeile eintragen. Klasse entfernen: Zeile leeren. Jahrgänge dürfen sich nicht überschneiden.
+- Passt jemand in keine Klasse, steht bei ihm „–“ und beim Rennen erscheint ein gelber Hinweis.

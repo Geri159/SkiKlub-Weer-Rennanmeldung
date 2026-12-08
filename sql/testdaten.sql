@@ -24,3 +24,9 @@ INSERT INTO teilnehmer (rennen_id, mannschaft_id, vorname, nachname, geburtsjahr
  (1, NULL, 'Jakob',  'Versuch',    1980, 'm', 'versuch@example.org',1, 'Familie Versuch',  NOW(), 55.71, NULL),
  (2, NULL, 'Emma',   'Beispiel',   2016, 'w', 'emma@example.org',   1, 'Familie Beispiel', NOW(), NULL,  NULL),
  (2, NULL, 'Felix',  'Beispiel',   1984, 'm', 'emma@example.org',   1, 'Familie Beispiel', NOW(), NULL,  NULL);
+
+-- Klassen der Testrennen aus der Vorlage kopieren
+INSERT INTO rennen_klasse (rennen_id, name, jahrgang_von, jahrgang_bis)
+SELECT r.id, v.name, v.jahrgang_von, v.jahrgang_bis
+  FROM rennen r CROSS JOIN klasse_vorlage v
+ WHERE NOT EXISTS (SELECT 1 FROM rennen_klasse rk WHERE rk.rennen_id = r.id);

@@ -17,8 +17,11 @@ function teilnehmer_liste(array $rennen): array
     );
     $stmt->execute([(int) $rennen['id']]);
     $rows = $stmt->fetchAll();
+    $klassen = klassen_des_rennens((int) $rennen['id']);
+    $reihenfolge = array_flip(array_column($klassen, 'name'));
     foreach ($rows as &$r) {
-        $r['klasse'] = klasse((int) $r['geburtsjahr'], $rennen['datum']);
+        $r['klasse'] = klasse_aus_tabelle($klassen, (int) $r['geburtsjahr']);
+        $r['klasse_sort'] = $reihenfolge[$r['klasse']] ?? 99;
         $r['zeit'] = $r['zeit'] !== null ? (float) $r['zeit'] : null;
     }
     return $rows;
@@ -46,15 +49,11 @@ function raenge(array $rows, string $feld): array
 }
 
 /**
- * Einzelwertung, gruppiert nach Klasse und Kategorie (Reihenfolge der Klassen aus der Konfiguration).
+ * Einzelwertung, gruppiert nach Klasse und Kategorie (jüngste Klasse zuerst, weiblich vor männlich).
  * @return array{gruppen: array<string, array>, ohne_zeit: array}
  */
 function einzelwertung(array $teilnehmer): array
 {
-    $reihenfolge = [];
-    foreach (cfg('klassen', [['Kinder', 10], ['Schüler', 15], ['Jugend', 19], ['Allgemein', 49], ['Senioren', 999]]) as $i => [$name]) {
-        $reihenfolge[$name] = $i;
-    }
     $gruppen = [];
     $ohne = [];
     foreach ($teilnehmer as $t) {
@@ -63,7 +62,7 @@ function einzelwertung(array $teilnehmer): array
             continue;
         }
         $label = $t['klasse'] . ' ' . ($t['kategorie'] === 'w' ? 'weiblich' : 'männlich');
-        $gruppen[$label]['sort'] = [($reihenfolge[$t['klasse']] ?? 99), $t['kategorie'] === 'w' ? 0 : 1];
+        $gruppen[$label]['sort'] = [($t['klasse_sort'] ?? 99), $t['kategorie'] === 'w' ? 0 : 1];
         $gruppen[$label]['rows'][] = $t;
     }
     uasort($gruppen, fn($a, $b) => $a['sort'] <=> $b['sort']);

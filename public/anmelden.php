@@ -136,7 +136,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && anmeldung_offen($rennen)) {
         if (!$fehler) {
             teilnehmer_speichern($rennenId, null, $p);
 
-            $klasse = klasse((int) $p['geburtsjahr'], $rennen['datum']);
+            $klasse = klasse((int) $p['geburtsjahr'], $rennenId);
             mail_senden(
                 $p['email'],
                 'Anmeldung: ' . $rennen['name'],
@@ -235,7 +235,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && anmeldung_offen($rennen)) {
             $liste = '';
             foreach ($personen as $i => $p) {
                 $liste .= sprintf("%d. %s %s, %s (%s, %s)\n", $i, $p['vorname'], $p['nachname'], $p['geburtsjahr'],
-                    klasse((int) $p['geburtsjahr'], $rennen['datum']), $p['kategorie']);
+                    klasse((int) $p['geburtsjahr'], $rennenId), $p['kategorie']);
             }
             mail_senden(
                 $kontakt,

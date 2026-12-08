@@ -96,7 +96,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
             )->execute($werte);
             $id = (int) db()->lastInsertId();
-            flash_set('ok', 'Rennen angelegt.');
+            klassen_aus_vorlage($id);
+            flash_set('ok', 'Rennen angelegt. Die Klassen wurden aus der Vorlage übernommen.');
         }
         redirect('index.php?rennen=' . $id);
     }
@@ -144,6 +145,11 @@ admin_kopf($rennen ? 'Rennen bearbeiten' : 'Neues Rennen', $user, 'rennen');
 </form>
 
 <?php if ($rennen): ?>
+<div class="box">
+  <h2>Klassen</h2>
+  <p class="hinweis">Welche Jahrgänge in welche Klasse fallen, legst du je Rennen fest.</p>
+  <p><a class="btn2" href="klassen.php?rennen=<?= $id ?>">Klassen dieses Rennens bearbeiten</a></p>
+</div>
 <form method="post" action="rennen.php" class="box">
   <?= csrf_field() ?>
   <input type="hidden" name="id" value="<?= $id ?>">

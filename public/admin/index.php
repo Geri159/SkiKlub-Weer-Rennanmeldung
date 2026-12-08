@@ -129,6 +129,7 @@ admin_kopf('Rennen', $user, 'rennen');
       <div class="gruppe-rechts">
         <?php if ($admin): ?>
           <a class="btn2" href="rennen.php?id=<?= (int) $rennen['id'] ?>">Bearbeiten</a>
+          <a class="btn2" href="klassen.php?rennen=<?= (int) $rennen['id'] ?>">Klassen</a>
         <?php endif; ?>
         <?php if (is_file(__DIR__ . '/import.php')): ?>
           <a class="btn2" href="import.php?rennen=<?= (int) $rennen['id'] ?>">Zeiten importieren</a>
@@ -138,6 +139,14 @@ admin_kopf('Rennen', $user, 'rennen');
         <?php endif; ?>
       </div>
     </div>
+
+    <?php $ohneKlasse = count(array_filter($teilnehmer, fn($t) => $t['klasse'] === '–')); ?>
+    <?php if ($ohneKlasse): ?>
+      <div class="meldung" style="background:#FFF6DB;border:1px solid #E6C96A;color:#5C4500;margin-top:12px">
+        <?= $ohneKlasse ?> Person(en) passen in keine Klasse (Klasse „–“).
+        <?php if ($admin): ?><a href="klassen.php?rennen=<?= (int) $rennen['id'] ?>">Klassen dieses Rennens prüfen</a><?php endif; ?>
+      </div>
+    <?php endif; ?>
 
     <nav class="reiter" aria-label="Ansicht">
       <?php foreach ($tabs as $k => $label): ?>

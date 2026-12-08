@@ -69,7 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
          'Familienwertung', 'Familie', 'Zeit', 'Status', 'Einwilligung am', 'Angemeldet'],
         array_map(fn($t) => [
             (int) $t['id'], (int) $t['rennen_id'], $t['rennen'], $t['nachname'], $t['vorname'], (int) $t['geburtsjahr'],
-            $t['kategorie'], klasse((int) $t['geburtsjahr'], $t['renndatum']), $t['email'], $t['mannschaft'] ?? '',
+            $t['kategorie'], klasse((int) $t['geburtsjahr'], (int) $t['rennen_id']), $t['email'], $t['mannschaft'] ?? '',
             (int) $t['familienwertung'] === 1 ? 'ja' : 'nein', $t['familie'] ?? '',
             $t['zeit'] !== null ? zeit_format((float) $t['zeit']) : '', $t['status'] ?? '',
             (string) $t['einwilligung_am'], (string) $t['erstellt_am'],

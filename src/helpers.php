@@ -301,25 +301,114 @@ const RENNART_TEXT = [
 ];
 
 /**
- * Altersklasse aus Geburtsjahr und Renndatum (Alter im Jahr des Rennens).
- * Grenzen aus config 'klassen' (bis einschließlich Alter), sonst Standard.
+ * Klassentabelle eines Rennens (Jahrgang von–bis → Klasse), jüngste Klasse zuerst.
+ * Ergebnis wird je Rennen zwischengespeichert.
+ * @return list<array{name: string, von: int, bis: int}>
  */
-function klasse(int $geburtsjahr, string $renndatum): string
+function klassen_des_rennens(int $rennenId): array
 {
-    $grenzen = cfg('klassen', [
-        ['Kinder', 10],
-        ['Schüler', 15],
-        ['Jugend', 19],
-        ['Allgemein', 49],
-        ['Senioren', 999],
-    ]);
-    $alter = (int) substr($renndatum, 0, 4) - $geburtsjahr;
-    foreach ($grenzen as [$name, $bis]) {
-        if ($alter <= (int) $bis) {
-            return (string) $name;
+    static $cache = [];
+    if (!isset($cache[$rennenId])) {
+        $stmt = db()->prepare(
+            'SELECT name, jahrgang_von AS von, jahrgang_bis AS bis FROM rennen_klasse
+              WHERE rennen_id = ? ORDER BY jahrgang_bis DESC, jahrgang_von DESC'
+        );
+        $stmt->execute([$rennenId]);
+        $cache[$rennenId] = array_map(
+            fn($k) => ['name' => (string) $k['name'], 'von' => (int) $k['von'], 'bis' => (int) $k['bis']],
+            $stmt->fetchAll()
+        );
+    }
+    return $cache[$rennenId];
+}
+
+/** Klasse zu einem Jahrgang aus einer Klassentabelle; '–' wenn keine passt. */
+function klasse_aus_tabelle(array $klassen, int $geburtsjahr): string
+{
+    foreach ($klassen as $k) {
+        if ($geburtsjahr >= $k['von'] && $geburtsjahr <= $k['bis']) {
+            return $k['name'];
         }
     }
     return '–';
+}
+
+/** Klasse einer Person bei einem Rennen. */
+function klasse(int $geburtsjahr, int $rennenId): string
+{
+    return klasse_aus_tabelle(klassen_des_rennens($rennenId), $geburtsjahr);
+}
+
+/**
+ * Prüft eine Klassentabelle (aus dem Formular).
+ * @param list<array{name: string, von: mixed, bis: mixed}> $zeilen
+ * @return array{0: list<array{name: string, von: int, bis: int}>, 1: list<string>} [gültige Zeilen, Fehler]
+ */
+function klassen_pruefen(array $zeilen): array
+{
+    $ok = [];
+    $fehler = [];
+    foreach ($zeilen as $i => $z) {
+        $name = trim((string) $z['name']);
+        $von = trim((string) $z['von']);
+        $bis = trim((string) $z['bis']);
+        if ($name === '' && $von === '' && $bis === '') {
+            continue;   // leere Zeile
+        }
+        $nr = $i + 1;
+        if ($name === '') {
+            $fehler[] = "Zeile $nr: Name der Klasse fehlt.";
+            continue;
+        }
+        if (!preg_match('/^\d{4}$/', $von) || !preg_match('/^\d{4}$/', $bis)) {
+            $fehler[] = "„{$name}“: Jahrgang von und bis vierstellig angeben (z. B. 2012).";
+            continue;
+        }
+        if ((int) $von > (int) $bis) {
+            $fehler[] = "„{$name}“: Jahrgang von ({$von}) ist größer als bis ({$bis}).";
+            continue;
+        }
+        $ok[] = ['name' => mb_substr($name, 0, 60), 'von' => (int) $von, 'bis' => (int) $bis];
+    }
+    // Überschneidungen
+    for ($a = 0; $a < count($ok); $a++) {
+        for ($b = $a + 1; $b < count($ok); $b++) {
+            if ($ok[$a]['von'] <= $ok[$b]['bis'] && $ok[$b]['von'] <= $ok[$a]['bis']) {
+                $fehler[] = sprintf('„%s“ (%d–%d) und „%s“ (%d–%d) überschneiden sich.',
+                    $ok[$a]['name'], $ok[$a]['von'], $ok[$a]['bis'], $ok[$b]['name'], $ok[$b]['von'], $ok[$b]['bis']);
+            }
+        }
+    }
+    usort($ok, fn($x, $y) => $y['bis'] <=> $x['bis']);
+    return [$ok, $fehler];
+}
+
+/** Jahrgänge, die zwischen der ältesten und jüngsten Klasse fehlen (Lücken). */
+function klassen_luecken(array $klassen): array
+{
+    if (!$klassen) {
+        return [];
+    }
+    $min = min(array_column($klassen, 'von'));
+    $max = max(array_column($klassen, 'bis'));
+    $luecken = [];
+    for ($j = $min; $j <= $max; $j++) {
+        if (klasse_aus_tabelle($klassen, $j) === '–') {
+            $luecken[] = $j;
+        }
+    }
+    return $luecken;
+}
+
+/** Vorlage in ein Rennen kopieren (beim Anlegen). */
+function klassen_aus_vorlage(int $rennenId): void
+{
+    $pdo = db();
+    $pdo->prepare('DELETE FROM rennen_klasse WHERE rennen_id = ?')->execute([$rennenId]);
+    $pdo->prepare(
+        'INSERT INTO rennen_klasse (rennen_id, name, jahrgang_von, jahrgang_bis)
+         SELECT ?, name, jahrgang_von, jahrgang_bis FROM klasse_vorlage'
+    )->execute([$rennenId]);
 }
 
 /** Ist die Anmeldung für dieses Rennen noch offen? */
