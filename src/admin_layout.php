@@ -17,15 +17,19 @@ function admin_kopf(string $titel, ?array $user, string $aktiv = ''): void
 <title><?= e($titel) ?> – Verwaltung <?= e($verein) ?></title>
 <link rel="stylesheet" href="../assets/style.css">
 <link rel="stylesheet" href="../assets/admin.css">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/bilder/favicon-32.png">
 <script src="../assets/admin.js" defer></script>
 </head>
 <body class="admin">
 <header class="admin-kopf">
   <div class="admin-kopf-innen">
+   <div class="admin-marke">
+    <img class="admin-logo" src="../assets/bilder/logo.svg" alt="Logo <?= e($verein) ?>" width="44" height="53">
     <div class="admin-titel">
       <span class="verein"><?= e(mb_strtoupper($verein)) ?></span>
       <span class="bereich">Verwaltung Rennanmeldung</span>
     </div>
+   </div>
     <?php if ($user): ?>
     <nav class="admin-nav" aria-label="Verwaltung">
       <a class="<?= $aktiv === 'rennen' ? 'btn' : 'btn2' ?>" href="index.php">Rennen</a>

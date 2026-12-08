@@ -46,6 +46,8 @@ return [
         'frame_ancestors' => ['https://www.skweer.at', 'https://skweer.at'],
         // Kleiner Link "Verwaltung" unten auf den öffentlichen Seiten (false = ausblenden).
         'verwaltung_link' => true,
+        // Logo oben auf den öffentlichen Seiten (false z. B. bei Einbindung per iframe, wo Siquando das Logo schon zeigt).
+        'kopf_logo' => true,
     ],
 
     'login' => [

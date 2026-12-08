@@ -18,6 +18,8 @@ Er arbeitet am **Windows-Laptop (PowerShell)** und auf der Test-VM per `ssh test
   `ON DUPLICATE KEY` (stattdessen Alias `AS neu`).
 - Einzige Abhängigkeit: **PhpSpreadsheet** (Composer). Beim Hoster gibt es kein Composer → `vendor/` wird mitkopiert.
 - Kein Laden von externen Diensten (Google Fonts, CDNs): DSGVO. Open Sans liegt in `public/assets/fonts/` (OFL).
+- Logo: `public/assets/bilder/logo.svg` (aus dem Vereins-JPG vektorisiert, Farbe #20134B), Favicon/Apple-Touch-Icon als PNG daneben;
+  Logo-Kopf auf öffentlichen Seiten abschaltbar mit `app.kopf_logo` (z. B. bei iframe-Einbindung).
 - Zeilenenden LF (`.gitattributes`), Einrückung 4 Leerzeichen, CSS/JS/JSON 2 (`.editorconfig`).
 
 ## Aufbau
@@ -96,7 +98,6 @@ Datenbank: `rennen`, `mannschaft`, `teilnehmer`, `benutzer`, `login_fehlversuch`
 
 ## Offen
 - Excel-Export/-Import und Datensicherung auf der Test-VM durchtesten.
-- Logo (SVG kommt vom Entwickler) in Anmeldeseiten und Verwaltung einbauen.
 - Mit dem Verein klären: Klassen und Jahrgänge (Startwerte in `schema.sql` sind ein Beispiel), Wertungsregeln, Einwilligungstext + Link Datenschutzerklärung.
 - Hoster klären: Web-Ordner/Ordner außerhalb, PHP-Version (8.3 empfohlen), `mail()` oder SMTP nötig, HTTPS.
 - Bei iframe-Einbindung: automatische Höhe (postMessage) noch einbauen.

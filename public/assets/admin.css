@@ -75,3 +75,7 @@ table.sortierbar th[aria-sort="descending"]::after { content: " ▼"; font-size:
 .nenngeld-knopf.ja { background: #E8F5EE; border-color: #9FD1B3; color: #165C35; }
 .nenngeld-ok { font-size: 13px; font-weight: 600; color: #165C35; }
 .nenngeld-offen { font-size: 13px; font-weight: 600; color: #7A1414; }
+
+/* Logo im Kopf der Verwaltung */
+.admin-marke { display: flex; align-items: center; gap: 14px; }
+.admin-logo { display: block; height: 53px; width: auto; flex: none; }
