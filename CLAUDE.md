@@ -11,11 +11,14 @@ Er arbeitet am **Windows-Laptop (PowerShell)** und auf der Test-VM per `ssh test
 
 ## Technik und harte Grenzen
 - PHP **ohne Framework**, HTML/CSS, wenig JavaScript ohne Bibliothek (`public/assets/admin.js`).
-- **PHP 8.1 ist die Untergrenze** (Verein läuft auf 8.1, Test-VM auf 8.3). Keine Sprachmittel ab 8.2 (z. B. `readonly`-Klassen,
+- **PHP 8.1 ist die Untergrenze** (Verein: 8.3 für `/www/anmeldung` per Verzeichnis-Einstellung, Test-VM: 8.3). Keine Sprachmittel ab 8.2 (z. B. `readonly`-Klassen,
   typisierte Klassenkonstanten, `json_validate()`). `composer.json` ist per `config.platform.php = 8.1.0` festgelegt.
-- **MySQL 8.0 (VM) und 8.4 (Hoster)**: SQL muss auf beiden laufen; jedes `CREATE TABLE` mit
-  `DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`; kein `DEFINER`, keine Rechte-Befehle; kein `VALUES()` in
-  `ON DUPLICATE KEY` (stattdessen Alias `AS neu`).
+- **MySQL 5.7 (Hoster) und 8.0 (VM)**: SQL muss auf beiden laufen; jedes `CREATE TABLE` mit
+  `DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`; kein `DEFINER`, keine Rechte-Befehle. Keine Sprachmittel ab
+  MySQL 8.0 in der App (Fensterfunktionen, `WITH`, `JSON_TABLE`, `ON DUPLICATE KEY … AS neu`, Ausdrücke als `DEFAULT`).
+  CHECK-Regeln ignoriert 5.7 → Werte immer in PHP prüfen. Warum 5.7: PHP beim Hoster ist gegen `libmysqlclient18` gebaut
+  und kann `caching_sha2_password` (Standard ab 8.0) nicht → Fehler 2059; 5.7 nutzt `mysql_native_password`.
+  Nur `tools/create_admin.php` (läuft nur auf der VM) nutzt `AS neu`.
 - Einzige Abhängigkeit: **PhpSpreadsheet** (Composer). Beim Hoster gibt es kein Composer → `vendor/` wird mitkopiert.
 - Kein Laden von externen Diensten (Google Fonts, CDNs): DSGVO. Open Sans liegt in `public/assets/fonts/` (OFL).
 - Logo: `public/assets/bilder/logo.svg` (aus dem Vereins-JPG vektorisiert, Farbe #20134B), Favicon/Apple-Touch-Icon als PNG daneben;
@@ -81,8 +84,11 @@ Datenbank: `rennen`, `mannschaft`, `teilnehmer`, `benutzer`, `login_fehlversuch`
   Verwaltung `/admin/`. Ordner `/var/www/skweer-anmeldung/` (public, src, tools, sql, vendor, logs, config.php).
   Rechte `geri:www-data`, Ordner 750, Dateien 640; `logs/` für www-data beschreibbar. Mails im Test → `logs/mail.log`.
   Server/Firewall/Backup betreut das Projekt „HomeServer_Einrichtung“, nicht dieses.
-- **Hoster** (gleicher Hoster wie das Ahnenarchiv des Entwicklers, Datenbank-Host `mysql84d.ssl-net.net`): Datenbank im
-  Kundenbereich des **Vereins** anlegen, Tabellen per MySQL Workbench (`schema.sql`), erster Admin per Hash-INSERT.
+- **Hoster** domaintechnik.at (Control Panel von ledl.net), Webspace `/var/home/skweer_at/`: `www/anmeldung/` = `public/`,
+  `rennanmeldung-app/` = App-Ordner (außerhalb `www`). PHP 8.3 nur für das Verzeichnis `www/anmeldung` eingestellt
+  (Entwicklung → Webserver Einstellungen), die Siquando-Seite bleibt auf der Domain-Einstellung. Datenbank im
+  Kundenbereich des **Vereins** mit **MySQL 5.7** anlegen (8.x geht nicht, siehe oben); als `db.host` den Hostnamen
+  aus dem Control Panel eintragen, nicht `localhost` (landet bei einem 8er-Server); Tabellen per MySQL Workbench (`schema.sql`), erster Admin per Hash-INSERT.
   `config.php`: `mail.mode='send'`, `cookie_secure=true`, `debug=false`. Einbindung in Siquando als Link auf `/anmeldung/`
   (empfohlen) oder iframe. Siquando darf beim Veröffentlichen den Ordner `anmeldung` nicht löschen. Schritte: `docs/testumgebung.md`.
 - Zugangsdaten nur in KeePassXC, nie in Dateien, Chats oder Repos.
