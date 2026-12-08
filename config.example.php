@@ -44,6 +44,8 @@ return [
         'datenschutz_url' => 'https://www.skweer.at/',   // Link zur Datenschutzerklärung des Vereins
         // Seiten, die die Anmeldung per iframe einbetten dürfen (zusätzlich zur eigenen Domain).
         'frame_ancestors' => ['https://www.skweer.at', 'https://skweer.at'],
+        // Kleiner Link "Verwaltung" unten auf den öffentlichen Seiten (false = ausblenden).
+        'verwaltung_link' => true,
     ],
 
     // Altersklassen: Name und Alter "bis einschließlich" (Alter im Jahr des Rennens).

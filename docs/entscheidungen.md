@@ -19,3 +19,6 @@
 | Zeiten | Export mit ID-Spalte, Zeiten in Excel eintragen, Import mit Vorschau | Zuordnung über die ID statt über Namen |
 | Spam | CSRF-Token und unsichtbares Honeypot-Feld, kein Captcha | ohne externe Dienste und ohne Hürde für Menschen |
 | Testumgebung | eigene VM am Heimserver statt SQL Server am Laptop | gleiche Datenbank (MySQL) wie beim Hoster |
+| Schrift | Open Sans als Datei in `public/assets/fonts/` (OFL-Lizenz), nicht von Google geladen | keine Datenübertragung an Google (DSGVO), gleiche Schrift wie skweer.at |
+| Zeit-Spalte im Export | als Text formatiert | Excel wandelt „0:58,42“ sonst in eine Uhrzeit um; der Import versteht trotzdem beides |
+| Verwaltungs-Link | kleiner Link unten auf den öffentlichen Seiten, abschaltbar | Wunsch Verein; der Login schützt die Verwaltung, nicht das Verstecken der Adresse |

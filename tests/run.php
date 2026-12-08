@@ -14,6 +14,7 @@ function cfg(string $key, mixed $default = null): mixed
 
 require __DIR__ . '/../src/helpers.php';
 require __DIR__ . '/../src/wertung.php';
+require __DIR__ . '/../src/zeitimport.php';
 
 $fehler = 0;
 $anzahl = 0;
@@ -49,6 +50,23 @@ pruefe('keine Zeit', zeit_format(null), '–');
 pruefe('Rundung 59,995 s', zeit_format(59.995), '1:00,00');
 pruefe('Datum', datum_format('2027-01-23'), '23.01.2027');
 pruefe('Datum leer', datum_format(null), '–');
+
+echo "Zeiten lesen (Import)\n";
+pruefe('0:58,42', zeit_parse('0:58,42'), ['zeit' => 58.42, 'status' => null]);
+pruefe('0:58.42', zeit_parse('0:58.42'), ['zeit' => 58.42, 'status' => null]);
+pruefe('1:02,3 = 62,30 s', zeit_parse('1:02,3'), ['zeit' => 62.3, 'status' => null]);
+pruefe('58,42', zeit_parse('58,42'), ['zeit' => 58.42, 'status' => null]);
+pruefe('dnf klein', zeit_parse(' dnf '), ['zeit' => null, 'status' => 'DNF']);
+pruefe('Excel-Zeitwert (Tagesbruchteil)', zeit_parse(58.42 / 86400), ['zeit' => 58.42, 'status' => null]);
+pruefe('Excel-Zahl Sekunden', zeit_parse(61.07), ['zeit' => 61.07, 'status' => null]);
+pruefe('leer = keine Änderung', zeit_parse(''), []);
+pruefe('null = keine Änderung', zeit_parse(null), []);
+pruefe('Tippfehler 1;02,30', zeit_parse('1;02,30'), null);
+pruefe('Sekunden > 59', zeit_parse('0:75,00'), null);
+pruefe('0 ungültig', zeit_parse('0'), null);
+pruefe('Zeit als Text', zeit_text(58.42, null), '0:58,42');
+pruefe('Status als Text', zeit_text(null, 'DSQ'), 'DSQ');
+pruefe('keine Zeit als Text', zeit_text(null, null), '');
 
 echo "Altersklassen (Rennen 2027)\n";
 pruefe('2017 = Kinder (10)', klasse(2017, '2027-01-23'), 'Kinder');
@@ -98,6 +116,28 @@ echo "Familienwertung (2 beste)\n";
 $fw = familienwertung($rennen, $alle);
 pruefe('Reihenfolge', array_column($fw, 'name'), ['Familie Versuch', 'Familie Tester']);
 pruefe('Summe Versuch', zeit_format($fw[0]['summe']), '1:55,67');
+
+echo "Zeit-Import prüfen\n";
+$tnMap = [
+    7 => ['id' => 7, 'vorname' => 'Anna', 'nachname' => 'Tester', 'zeit' => null, 'status' => null],
+    8 => ['id' => 8, 'vorname' => 'Max', 'nachname' => 'Tester', 'zeit' => 61.07, 'status' => null],
+    9 => ['id' => 9, 'vorname' => 'Tobi', 'nachname' => 'Beispiel', 'zeit' => null, 'status' => null],
+];
+$imp = import_pruefen([
+    2 => ['id' => 7, 'zeit' => '0:58,42'],
+    3 => ['id' => '8', 'zeit' => '1:01,07'],
+    4 => ['id' => 9, 'zeit' => '1;02,30'],
+    5 => ['id' => 999, 'zeit' => '0:57,10'],
+    6 => ['id' => 7, 'zeit' => 'DNF'],
+    7 => ['id' => null, 'zeit' => null],
+    8 => ['id' => 9, 'zeit' => ''],
+], $tnMap);
+pruefe('leere Zeile übersprungen', count($imp), 6);
+pruefe('neue Zeit wird geändert', [$imp[0]['ok'], $imp[0]['aendern'], $imp[0]['neu']['zeit']], [true, true, 58.42]);
+pruefe('gleiche Zeit = unverändert', [$imp[1]['ok'], $imp[1]['aendern']], [true, false]);
+pruefe('Tippfehler = Fehler', $imp[2]['ok'], false);
+pruefe('unbekannte ID = Fehler', [$imp[3]['ok'], $imp[3]['meldung']], [false, 'ID 999 gibt es bei diesem Rennen nicht']);
+pruefe('doppelte ID = Fehler', $imp[4]['ok'], false);
 
 echo "\n" . ($fehler === 0 ? "bestanden ($anzahl Prüfungen)" : "fehlgeschlagen ($fehler von $anzahl)") . "\n";
 exit($fehler === 0 ? 0 : 1);

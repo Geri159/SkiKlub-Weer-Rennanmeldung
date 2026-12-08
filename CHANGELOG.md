@@ -5,11 +5,14 @@ Versionsnummern nach dem Schema Haupt.Neben.Korrektur.
 
 ## [Unveröffentlicht]
 ### Neu
-- Excel-Export der Teilnehmerliste (geplant)
-- Excel-Import der Zeiten mit Vorschau (geplant)
-- Öffentliche Ergebnislisten (geplant)
+- Excel-Export eines Rennens: Blätter Info, Teilnehmer (mit ID und Zeit-Spalte), Einzel-, Mannschafts- und Familienwertung
+- Zeit-Import aus der exportierten Datei mit Vorschau, Prüfung (Format, unbekannte/doppelte ID, falsches Rennen) und Übernahme
+- Öffentliche Ergebnislisten (Einzel nach Klasse, Mannschaft, Familie), nur nach Freigabe
+- Schrift Open Sans selbst ausgeliefert (keine Verbindung zu Google)
+- Link „Verwaltung“ unten auf den öffentlichen Seiten (abschaltbar mit `app.verwaltung_link`)
+- Tests für Zeiten lesen und Zeit-Import
 ### Geändert
--
+- Tabellen-Styles von `admin.css` nach `style.css` verschoben (auch für öffentliche Ergebnisse)
 ### Behoben
 -
 

@@ -348,3 +348,47 @@ function feld(array $quelle, string $name, int $max = 100): string
     $v = trim(preg_replace('/[\x00-\x1F\x7F]/u', '', $v) ?? '');
     return mb_substr($v, 0, $max);
 }
+
+/**
+ * Liest eine Zeit aus Excel oder einem Formular.
+ * Akzeptiert: "0:58,42", "0:58.42", "1:02,3", "58,42", "58.42", "DNF"/"DNS"/"DSQ" (Groß/klein egal),
+ * Zahlen aus Excel: < 1 = Bruchteil eines Tages (Excel-Zeitformat), sonst Sekunden.
+ * Rückgabe: ['zeit' => float, 'status' => null] | ['zeit' => null, 'status' => 'DNF'] | null (ungültig) | [] (leer = keine Änderung)
+ */
+function zeit_parse(mixed $wert): ?array
+{
+    if ($wert === null) {
+        return [];
+    }
+    if (is_int($wert) || is_float($wert)) {
+        if ($wert <= 0) {
+            return null;
+        }
+        $sek = $wert < 1 ? $wert * 86400 : (float) $wert;
+        return $sek < 6000 ? ['zeit' => round($sek, 2), 'status' => null] : null;
+    }
+    $t = strtoupper(trim(str_replace("\u{00A0}", ' ', (string) $wert)));
+    if ($t === '') {
+        return [];
+    }
+    if (in_array($t, ['DNF', 'DNS', 'DSQ'], true)) {
+        return ['zeit' => null, 'status' => $t];
+    }
+    if (preg_match('/^(\d{1,2}):([0-5]\d)(?:[.,](\d{1,2}))?$/', $t, $m)) {
+        $sek = (int) $m[1] * 60 + (int) $m[2] + (isset($m[3]) ? (float) ('0.' . $m[3]) : 0.0);
+    } elseif (preg_match('/^(\d{1,4})(?:[.,](\d{1,2}))?$/', $t, $m)) {
+        $sek = (int) $m[1] + (isset($m[2]) ? (float) ('0.' . $m[2]) : 0.0);
+    } else {
+        return null;
+    }
+    return $sek > 0 && $sek < 6000 ? ['zeit' => round($sek, 2), 'status' => null] : null;
+}
+
+/** Zeit für Excel als Text, z. B. "0:58,42" bzw. Status. */
+function zeit_text(?float $zeit, ?string $status): string
+{
+    if ($status !== null && $status !== '') {
+        return $status;
+    }
+    return $zeit === null ? '' : zeit_format($zeit);
+}
