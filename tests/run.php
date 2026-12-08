@@ -138,6 +138,12 @@ $fw = familienwertung($rennen, $alle);
 pruefe('Reihenfolge', array_column($fw, 'name'), ['Familie Versuch', 'Familie Tester']);
 pruefe('Summe Versuch', zeit_format($fw[0]['summe']), '1:55,67');
 
+echo "Nenngeld\n";
+pruefe('Einzel bezahlt', nenngeld_bezahlt(['mannschaft_id' => null, 'bezahlt_am' => '2027-01-10 10:00:00']), true);
+pruefe('Einzel offen', nenngeld_bezahlt(['mannschaft_id' => null, 'bezahlt_am' => null]), false);
+pruefe('Mannschaft zählt, nicht Person', nenngeld_bezahlt(['mannschaft_id' => 3, 'bezahlt_am' => null, 'mannschaft_bezahlt_am' => '2027-01-10 10:00:00']), true);
+pruefe('Mannschaft offen', nenngeld_bezahlt(['mannschaft_id' => 3, 'bezahlt_am' => '2027-01-10', 'mannschaft_bezahlt_am' => null]), false);
+
 echo "Zeit-Import prüfen\n";
 $tnMap = [
     7 => ['id' => 7, 'vorname' => 'Anna', 'nachname' => 'Tester', 'zeit' => null, 'status' => null],

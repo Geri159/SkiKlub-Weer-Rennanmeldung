@@ -5,6 +5,8 @@ Versionsnummern nach dem Schema Haupt.Neben.Korrektur.
 
 ## [Unveröffentlicht]
 ### Neu
+- Nenngeld in der Verwaltung abhaken: Einzelanmeldung je Person, Mannschaft je Mannschaft; Zähler beim Rennen; Spalte in Export und Sicherung
+- `sql/migration_003_nenngeld.sql`
 - Familienwertung je Rennen ein- und ausschaltbar (Rennen bearbeiten); ohne Familienwertung keine Familienfelder im Formular, kein Reiter, kein Excel-Blatt
 - `sql/migration_002_familienwertung.sql`
 - Klassen nach Jahrgangstabelle: Vorlage in der Verwaltung (Klassen), Kopie je Rennen, „Alle Jahrgänge ±1“, Prüfung auf Überschneidungen und Lücken, Hinweis bei Personen ohne Klasse

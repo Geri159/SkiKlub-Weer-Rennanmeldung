@@ -34,7 +34,7 @@ Er arbeitet am **Windows-Laptop (PowerShell)** und auf der Test-VM per `ssh test
 | `src/layout.php`, `src/admin_layout.php` | Seitenrahmen; `post_button()` mit CSRF, Rückfrage, optional Icon |
 | `sql/schema.sql` | Neuaufbau – **löscht alle Tabellen**, nur für leere Datenbank |
 | `sql/testdaten.sql` | Erfundene Testdaten, nie beim Hoster |
-| `sql/migration_NNN_*.sql` | Änderungen für bestehende Datenbanken (001: Klassentabellen, 002: Familienwertung schaltbar) |
+| `sql/migration_NNN_*.sql` | Änderungen für bestehende Datenbanken (001: Klassentabellen, 002: Familienwertung schaltbar, 003: Nenngeld) |
 | `tools/create_admin.php` | Admin anlegen (CLI) |
 | `tools/update-rennanmeldung.ps1` | Update der Test-VM: pull, Tests, scp, Rechte (`-Composer`, `-OhnePull`) |
 | `tests/run.php` | Automatische Tests der Fachlogik: `php tests/run.php` |
@@ -64,8 +64,10 @@ Datenbank: `rennen`, `mannschaft`, `teilnehmer`, `benutzer`, `login_fehlversuch`
   (nicht beim Teilnehmer gespeichert). Keine Überschneidungen erlaubt; Lücken und Personen ohne Klasse („–“) werden angezeigt.
   Reihenfolge: jüngste Klasse zuerst. **Kategorie (m/w) und Klasse bleiben getrennte Spalten.**
 - **Einwilligung** zur Veröffentlichung ist Pflicht; öffentlich nur Name, Jahrgang, Klasse, Mannschaft, Zeit – nie E-Mail.
+- **Nenngeld**: in der Verwaltung abhaken (Administratoren und Auswerter), Einzel je Person (`teilnehmer.bezahlt_am`),
+  Mannschaft je Mannschaft (`mannschaft.bezahlt_am`, gilt für alle Mitglieder); Helfer `nenngeld_bezahlt()`. Nie öffentlich.
 - **Ergebnisse** erst öffentlich, wenn ein Administrator freigibt.
-- **Benutzer** gelten global (nicht pro Rennen). Rollen: Administrator (alles) und Auswerter (ansehen, Export, Import).
+- **Benutzer** gelten global (nicht pro Rennen). Rollen: Administrator (alles) und Auswerter (ansehen, Export, Import, Nenngeld abhaken).
   Mindestens ein aktiver Admin bleibt immer; eigenes Konto nicht selbst änderbar; Passwort ≥ 12 Zeichen; 5 Fehlversuche/15 min sperren.
 - **Zeiten**: Export mit ID-Spalte, Zeit-Spalte als Text; Import mit Vorschau. Formate: `0:58,42`, `58,42`, `0:58.42`,
   Excel-Zeitwert, `DNF/DNS/DSQ`; leer = unverändert.

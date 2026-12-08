@@ -42,6 +42,7 @@ CREATE TABLE mannschaft (
     rennen_id       INT UNSIGNED  NOT NULL,
     name            VARCHAR(100)  NOT NULL,
     kontakt_email   VARCHAR(190)  NOT NULL,
+    bezahlt_am      DATETIME      NULL,           -- Nenngeld je Mannschaft
     erstellt_am     DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uq_mannschaft_rennen_name (rennen_id, name),
@@ -63,6 +64,7 @@ CREATE TABLE teilnehmer (
     familienwertung  TINYINT(1)        NOT NULL DEFAULT 0,
     familie          VARCHAR(100)      NULL,
     einwilligung_am  DATETIME          NOT NULL,
+    bezahlt_am       DATETIME          NULL,       -- Nenngeld (nur Einzelanmeldung; bei Mannschaften zählt mannschaft.bezahlt_am)
     zeit             DECIMAL(7,2)      NULL,
     status           ENUM('DNF','DNS','DSQ') NULL,
     erstellt_am      DATETIME          NOT NULL DEFAULT CURRENT_TIMESTAMP,

@@ -33,3 +33,7 @@ SELECT r.id, v.name, v.jahrgang_von, v.jahrgang_bis
 
 -- Firmen-Teamcup ohne Familienwertung
 UPDATE rennen SET familienwertung_aktiv = 0 WHERE id = 3;
+
+-- Nenngeld: eine Mannschaft und zwei Einzelstarter bezahlt
+UPDATE mannschaft SET bezahlt_am = NOW() WHERE id = 1;
+UPDATE teilnehmer SET bezahlt_am = NOW() WHERE mannschaft_id IS NULL AND vorname IN ('Jakob', 'Emma');

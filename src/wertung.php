@@ -9,7 +9,7 @@ declare(strict_types=1);
 function teilnehmer_liste(array $rennen): array
 {
     $stmt = db()->prepare(
-        'SELECT t.*, m.name AS mannschaft
+        'SELECT t.*, m.name AS mannschaft, m.bezahlt_am AS mannschaft_bezahlt_am
            FROM teilnehmer t
            LEFT JOIN mannschaft m ON m.id = t.mannschaft_id
           WHERE t.rennen_id = ?
@@ -130,4 +130,10 @@ function familienwertung(array $rennen, array $teilnehmer): array
 function zeit_oder_status(array $t): string
 {
     return ($t['status'] ?? null) !== null ? (string) $t['status'] : zeit_format($t['zeit']);
+}
+
+/** Ist das Nenngeld für diese Person bezahlt? Einzel: eigene Zahlung, Mannschaft: Zahlung der Mannschaft. */
+function nenngeld_bezahlt(array $t): bool
+{
+    return !empty($t['mannschaft_id']) ? !empty($t['mannschaft_bezahlt_am']) : !empty($t['bezahlt_am']);
 }

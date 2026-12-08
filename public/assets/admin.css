@@ -67,3 +67,11 @@ table.sortierbar th[aria-sort="descending"]::after { content: " ▼"; font-size:
 .btn-icon:hover, .btn-icon:focus-visible { color: #A61B1B; border-color: #E3A1A1; background: #FBEAEA; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Nenngeld */
+.nenngeld-knopf { font: inherit; font-size: 13px; font-weight: 600; min-height: 32px; padding: 4px 10px; cursor: pointer;
+  border: 1px solid #B9BCB5; background: #fff; color: #7A1414; border-radius: 0; white-space: nowrap; }
+.nenngeld-knopf:hover { border-color: #004DA5; }
+.nenngeld-knopf.ja { background: #E8F5EE; border-color: #9FD1B3; color: #165C35; }
+.nenngeld-ok { font-size: 13px; font-weight: 600; color: #165C35; }
+.nenngeld-offen { font-size: 13px; font-weight: 600; color: #7A1414; }

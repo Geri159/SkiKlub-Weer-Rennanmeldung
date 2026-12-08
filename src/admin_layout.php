@@ -84,3 +84,14 @@ function post_button(string $action, array $felder, string $text, string $klasse
     }
     return $html . '<button class="' . e($klasse) . '" type="submit">' . e($text) . '</button></form>';
 }
+
+/** Umschalter "Nenngeld bezahlt" (POST, CSRF). $art: 'teilnehmer' oder 'mannschaft'. */
+function nenngeld_knopf(string $art, int $id, int $rennenId, bool $bezahlt, string $wer): string
+{
+    $tab = $art === 'mannschaft' ? 'team' : 'tn';
+    return post_button('index.php',
+        ['aktion' => 'nenngeld', 'art' => $art, 'id' => $id, 'rennen' => $rennenId, 'wert' => $bezahlt ? 0 : 1, 'tab' => $tab],
+        $bezahlt ? '✓ bezahlt' : 'offen',
+        $bezahlt ? 'nenngeld-knopf ja' : 'nenngeld-knopf',
+        $bezahlt ? "Nenngeld von {$wer} wieder auf „offen“ setzen?" : '');
+}
