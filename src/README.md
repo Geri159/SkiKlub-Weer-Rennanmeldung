@@ -8,6 +8,7 @@ PHP-Code, der nie direkt aufgerufen wird (`.htaccess` sperrt den Ordner). Die Se
 | `bootstrap.php` | Konfiguration laden, Zeitzone, Fehleranzeige, Composer-Autoload, Sicherheits-Header, `cfg()` |
 | `helpers.php` | Datenbank (PDO), Ausgabe (`e()`), Session, CSRF, Login/Rollen, Mail, Log, Altersklassen, Formularfelder |
 | `wertung.php` | Teilnehmerliste, Einzel-, Mannschafts- und Familienwertung |
+| `zeitimport.php` | Prüfung der Zeilen beim Zeit-Import (ohne PhpSpreadsheet, damit testbar) |
 | `layout.php` | Seitenrahmen der öffentlichen Seiten |
 | `admin_layout.php` | Seitenrahmen der Verwaltung, POST-Buttons mit Rückfrage |
 

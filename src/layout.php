@@ -30,6 +30,9 @@ function seite_kopf(string $titel): void
 function seite_fuss(): void
 {
     ?>
+<?php if (cfg('app.verwaltung_link', true)): ?>
+<p class="fusszeile"><a href="admin/" target="_top">Verwaltung</a></p>
+<?php endif; ?>
 </main>
 </body>
 </html>

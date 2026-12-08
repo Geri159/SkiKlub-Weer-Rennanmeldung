@@ -29,3 +29,17 @@ Nach dem Anmeldeschluss ist keine Anmeldung mehr möglich. Doppelte Personen und
 - **Rennen löschen:** löscht alle Anmeldungen mit; zur Bestätigung `LÖSCHEN` eintippen.
 - **Benutzer:** Es bleibt immer mindestens ein aktiver Administrator. Ein deaktiviertes Konto ist sofort abgemeldet.
 - **Passwort vergessen:** Ein Administrator setzt unter „Benutzer“ ein neues Passwort.
+
+## Zeiten erfassen
+
+1. Beim Rennen „Excel exportieren“. Die Datei hat die Blätter Info, Teilnehmer, Einzel-, Mannschafts- und Familienwertung.
+2. Im Blatt „Teilnehmer“ die gelbe Spalte „Zeit“ ausfüllen: `0:58,42` (auch `58,42` oder `0:58.42`) oder `DNF`, `DNS`, `DSQ`.
+   Die Spalte „ID“ nicht verändern. Leere Zeit = bleibt unverändert.
+3. „Zeiten importieren“ → Datei hochladen → Vorschau prüfen: grün = wird übernommen, grau = unverändert, rot = Fehler.
+4. „… Zeiten übernehmen“. Zeilen mit Fehler werden ausgelassen; korrigierte Datei einfach noch einmal hochladen.
+
+## Ergebnisse veröffentlichen
+
+Ein Administrator klickt beim Rennen „Ergebnisse veröffentlichen“. Dann erscheint in der Rennübersicht der Button
+„Ergebnisse“ mit Einzelwertung (nach Klasse und Kategorie), Mannschafts- und Familienwertung. Öffentlich sind nur
+Name, Jahrgang, Mannschaft und Zeit. „Veröffentlichung zurückziehen“ blendet sie wieder aus.

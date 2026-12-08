@@ -21,13 +21,6 @@ form.inline { display: inline; margin: 0; }
 .reiter { display: flex; gap: 6px; flex-wrap: wrap; margin: 16px 0 10px; }
 .reiter a { min-height: 40px; }
 
-.tabelle-box { overflow-x: auto; background: #fff; border: 1px solid #D1D3CF; }
-table.liste { border-collapse: collapse; width: 100%; }
-table.liste th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #5A6978; padding: 10px 12px; border-bottom: 1px solid #D1D3CF; white-space: nowrap; }
-table.liste td { padding: 9px 12px; border-bottom: 1px solid #E8EBE5; font-size: 14px; white-space: nowrap; vertical-align: top; }
-table.liste td.umbruch { white-space: normal; }
-table.liste td.zahl, table.liste th.zahl { text-align: right; font-variant-numeric: tabular-nums; }
-table.liste tr.gruppe td { background: #F3F4F2; font-weight: 700; }
 .btn-klein { min-height: 34px !important; padding: 5px 10px !important; font-size: 13px !important; }
 .status-veroeff { font-size: 13px; font-weight: 600; padding: 4px 10px; }
 .status-veroeff.ja { background: #E8F5EE; color: #165C35; }

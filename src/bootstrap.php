@@ -33,6 +33,7 @@ require __DIR__ . '/helpers.php';
 require __DIR__ . '/layout.php';
 require __DIR__ . '/admin_layout.php';
 require __DIR__ . '/wertung.php';
+require __DIR__ . '/zeitimport.php';
 
 security_headers();
 

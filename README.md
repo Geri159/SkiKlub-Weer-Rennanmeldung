@@ -8,7 +8,7 @@ veröffentlicht Einzel-, Mannschafts- und Familienwertung. Eingebunden in die Si
 ## Status
 | Version | Stand | Bemerkung |
 |---|---|---|
-| v0.1 | in Entwicklung | Anmeldung und Verwaltung fertig; Excel-Export/-Import und öffentliche Ergebnislisten folgen |
+| v0.2 | in Entwicklung | Anmeldung, Verwaltung, Excel-Export/-Import und Ergebnislisten fertig; Test auf der VM |
 
 ## Aufbau
 - **Sprache / Framework:** PHP ohne Framework, HTML/CSS ohne JavaScript-Bibliothek
@@ -22,7 +22,7 @@ veröffentlicht Einzel-, Mannschafts- und Familienwertung. Eingebunden in die Si
 | `public/` | Web-Ordner (DocumentRoot): öffentliche Seiten, `admin/` für die Verwaltung, `assets/` für CSS |
 | `src/` | PHP-Code ohne direkten Aufruf: Start, Hilfsfunktionen, Wertung, Seitenrahmen |
 | `sql/` | Datenbankschema und erfundene Testdaten |
-| `tests/` | automatische Tests der Fachlogik |
+| `tests/` | automatische Tests der Fachlogik (`php tests/run.php`) |
 | `docs/` | Bedienung, Testumgebung, Entscheidungen, Bilder |
 | `tools/` | Hilfsskripte (ersten Administrator anlegen) |
 | `logs/` | Laufzeit-Logs (`mail.log`, `php-error.log`), nicht im Repo |
