@@ -22,6 +22,7 @@ Nach dem Anmeldeschluss ist keine Anmeldung mehr möglich. Doppelte Personen und
 | Personen und Mannschaften löschen | ja | – |
 | Ergebnisse veröffentlichen | ja | – |
 | Benutzer verwalten | ja | – |
+| Datensicherung herunterladen | ja | – |
 | Eigenes Passwort ändern | ja | ja |
 
 - **Rennen bearbeiten:** Sind schon Anmeldungen da, bleiben bestehende Mannschaften bei einer Änderung von
@@ -43,3 +44,9 @@ Nach dem Anmeldeschluss ist keine Anmeldung mehr möglich. Doppelte Personen und
 Ein Administrator klickt beim Rennen „Ergebnisse veröffentlichen“. Dann erscheint in der Rennübersicht der Button
 „Ergebnisse“ mit Einzelwertung (nach Klasse und Kategorie), Mannschafts- und Familienwertung. Öffentlich sind nur
 Name, Jahrgang, Mannschaft und Zeit. „Veröffentlichung zurückziehen“ blendet sie wieder aus.
+
+## Datensicherung
+
+Unter „Datensicherung“ lädt ein Administrator alle Daten als eine Excel-Datei herunter (Blätter Info, Rennen,
+Mannschaften, Teilnehmer, Benutzer; ohne Passwörter). Empfehlung: vor und nach jedem Rennen. Die Datei enthält
+personenbezogene Daten und gehört an einen sicheren Ort. Unabhängig davon sichert der Hoster die Datenbank.

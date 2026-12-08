@@ -31,6 +31,7 @@ function admin_kopf(string $titel, ?array $user, string $aktiv = ''): void
       <a class="<?= $aktiv === 'rennen' ? 'btn' : 'btn2' ?>" href="index.php">Rennen</a>
       <?php if ($user['rolle'] === 'admin'): ?>
         <a class="<?= $aktiv === 'benutzer' ? 'btn' : 'btn2' ?>" href="benutzer.php">Benutzer</a>
+        <a class="<?= $aktiv === 'sicherung' ? 'btn' : 'btn2' ?>" href="sicherung.php">Datensicherung</a>
       <?php endif; ?>
       <a class="<?= $aktiv === 'passwort' ? 'btn' : 'btn2' ?>" href="passwort.php">Mein Passwort</a>
       <form method="post" action="logout.php" class="inline">

@@ -34,6 +34,7 @@ require __DIR__ . '/layout.php';
 require __DIR__ . '/admin_layout.php';
 require __DIR__ . '/wertung.php';
 require __DIR__ . '/zeitimport.php';
+require __DIR__ . '/excel.php';
 
 security_headers();
 

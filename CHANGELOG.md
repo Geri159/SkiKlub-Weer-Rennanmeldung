@@ -5,6 +5,8 @@ Versionsnummern nach dem Schema Haupt.Neben.Korrektur.
 
 ## [Unveröffentlicht]
 ### Neu
+- `CLAUDE.md` mit Projektwissen (Technik, Regeln, Umgebungen, Arbeitsweise, offene Punkte)
+- Datensicherung in der Verwaltung (nur Administratoren): alle Rennen, Mannschaften, Teilnehmer und Benutzer als Excel-Datei, ohne Passwörter
 - `tools/update-rennanmeldung.ps1`: neuen Stand mit einem Befehl auf die Test-VM bringen (Pull, Tests, Kopieren, Rechte)
 - Excel-Export eines Rennens: Blätter Info, Teilnehmer (mit ID und Zeit-Spalte), Einzel-, Mannschafts- und Familienwertung
 - Zeit-Import aus der exportierten Datei mit Vorschau, Prüfung (Format, unbekannte/doppelte ID, falsches Rennen) und Übernahme
@@ -13,6 +15,7 @@ Versionsnummern nach dem Schema Haupt.Neben.Korrektur.
 - Link „Verwaltung“ unten auf den öffentlichen Seiten (abschaltbar mit `app.verwaltung_link`)
 - Tests für Zeiten lesen und Zeit-Import
 ### Geändert
+- Excel-Hilfsfunktionen nach `src/excel.php` ausgelagert (Export und Sicherung nutzen sie gemeinsam)
 - Teilnehmertabelle der Verwaltung kompakter: Name und E-Mail in einer Spalte, Familie nur wenn gesetzt, Löschen als Symbol, gestreift, Kopf bleibt stehen; Suchfeld und Sortieren per Klick
 - Werkzeugleiste beim Rennen in zwei Gruppen (Veröffentlichen | Bearbeiten, Import, Export); Verwaltung breiter (1440 px)
 - Tabellen-Styles von `admin.css` nach `style.css` verschoben (auch für öffentliche Ergebnisse)

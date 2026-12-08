@@ -24,6 +24,7 @@ veröffentlicht Einzel-, Mannschafts- und Familienwertung. Eingebunden in die Si
 | `sql/` | Datenbankschema und erfundene Testdaten |
 | `tests/` | automatische Tests der Fachlogik (`php tests/run.php`) |
 | `docs/` | Bedienung, Testumgebung, Entscheidungen, Bilder |
+| `CLAUDE.md` | Projektwissen für Claude (neuer Chat, Projekt, Claude Code) |
 | `tools/` | Hilfsskripte (ersten Administrator anlegen) |
 | `logs/` | Laufzeit-Logs (`mail.log`, `php-error.log`), nicht im Repo |
 
