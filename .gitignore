@@ -48,3 +48,10 @@ secrets.*
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# ---------- Dieses Projekt (PHP) ----------
+/config.php
+/vendor/
+/logs/*
+!/logs/.gitkeep
+!/logs/.htaccess

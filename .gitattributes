@@ -1,5 +1,5 @@
 # Zeilenenden automatisch vereinheitlichen
-* text=auto
+* text=auto eol=lf
 
 # Windows-Dateien behalten CRLF
 *.bat  text eol=crlf
@@ -17,6 +17,7 @@
 *.webp binary
 *.pdf  binary
 *.zip  binary
+*.xlsx binary
 *.exe  binary
 *.dll  binary
 

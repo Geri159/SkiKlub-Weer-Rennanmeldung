@@ -1,0 +1,62 @@
+/* Rennanmeldung Skiklub Weer – angelehnt an skweer.at (Open Sans, Blau #0F35B7 / #004DA5, eckig) */
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: #EBEBEB; color: #333; font: 15px/1.5 "Open Sans", Verdana, Helvetica, sans-serif; }
+a { color: #004DA5; }
+a:hover { color: #003A7D; }
+
+.seite { max-width: 1200px; margin: 0 auto; padding: 24px 24px 64px; }
+.zurueck-home { margin: 0 0 16px; font-size: 14px; }
+
+h1 { margin: 0 0 6px; font-weight: 400; font-style: italic; color: #0F35B7; font-size: 32px; line-height: 1.2; }
+h2 { margin: 0 0 12px; font-size: 18px; }
+.untertitel { margin: 0 0 24px; font-style: italic; font-size: 20px; }
+.hinweis { color: #4A5A6A; font-size: 14px; }
+.klein { font-size: 13px; color: #5A5E57; }
+
+/* Karten der Rennübersicht */
+.raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+.karte { background: #fff; border: 1px solid #D1D3CF; padding: 22px; display: flex; flex-direction: column; gap: 10px; }
+.karte .meta { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: center; }
+.karte .datum { font-size: 13px; font-weight: 600; color: #004DA5; }
+.etikett { font-size: 12px; font-weight: 600; background: #DDE6F3; color: #004DA5; padding: 3px 10px; }
+.karte .name { font-size: 20px; font-weight: 700; }
+.knoepfe { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+
+/* Buttons */
+.btn, .btn2 { font: inherit; font-weight: 600; font-size: 14px; min-height: 44px; padding: 10px 18px; cursor: pointer;
+            border-radius: 0; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+.btn { background: #004DA5; color: #fff; border: 1px solid #004DA5; }
+.btn:hover { background: #003A7D; color: #fff; }
+.btn2 { background: #fff; color: #333; border: 1px solid #B9BCB5; }
+.btn2:hover { border-color: #004DA5; color: #004DA5; }
+
+/* Formulare */
+.box { background: #fff; border: 1px solid #D1D3CF; padding: 24px; margin-bottom: 16px; }
+.schritt { font-size: 13px; font-weight: 700; color: #004DA5; text-transform: uppercase; letter-spacing: .05em; margin: 0 0 12px; }
+.felder { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.felder.eng { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+label.feld { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #3B4A59; }
+.eingabe { font: inherit; font-weight: 400; font-size: 15px; padding: 10px 12px; min-height: 44px; width: 100%;
+         border: 1px solid #B9BCB5; border-radius: 0; background: #fff; color: #333; }
+.eingabe:focus { outline: 2px solid #004DA5; outline-offset: 1px; }
+.eingabe.fehlerhaft { border-color: #A61B1B; }
+.haekchen { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.5; }
+.haekchen input { width: 20px; height: 20px; flex: none; margin-top: 2px; }
+.person-kopf { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.person-kopf strong { font-size: 15px; }
+
+/* Meldungen */
+.meldung { padding: 12px 16px; margin-bottom: 16px; font-size: 14px; }
+.meldung.fehler { background: #FBEAEA; border: 1px solid #E3A1A1; color: #7A1414; }
+.meldung.ok { background: #E8F5EE; border: 1px solid #9FD1B3; color: #165C35; }
+.meldung ul { margin: 6px 0 0; padding-left: 20px; }
+
+/* Honeypot gegen Spam-Bots: für Menschen unsichtbar */
+.hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+
+@media (max-width: 600px) {
+  .seite { padding: 16px 14px 48px; }
+  h1 { font-size: 26px; }
+  .box { padding: 18px; }
+}
