@@ -17,8 +17,9 @@ function admin_kopf(string $titel, ?array $user, string $aktiv = ''): void
 <title><?= e($titel) ?> – Verwaltung <?= e($verein) ?></title>
 <link rel="stylesheet" href="../assets/style.css">
 <link rel="stylesheet" href="../assets/admin.css">
+<script src="../assets/admin.js" defer></script>
 </head>
-<body>
+<body class="admin">
 <header class="admin-kopf">
   <div class="admin-kopf-innen">
     <div class="admin-titel">
@@ -62,14 +63,22 @@ function admin_fuss(): void
 <?php
 }
 
-/** POST-Button mit CSRF und optionaler Rückfrage. */
-function post_button(string $action, array $felder, string $text, string $klasse = 'btn2', string $rueckfrage = ''): string
+const ICON_LOESCHEN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
+
+/**
+ * POST-Button mit CSRF und optionaler Rückfrage.
+ * Mit $icon (SVG) wird nur das Symbol gezeigt; $text dient dann als Beschriftung für Screenreader und Tooltip.
+ */
+function post_button(string $action, array $felder, string $text, string $klasse = 'btn2', string $rueckfrage = '', string $icon = ''): string
 {
     $html = '<form method="post" action="' . e($action) . '" class="inline"'
         . ($rueckfrage !== '' ? ' onsubmit="return confirm(' . e(json_encode($rueckfrage, JSON_UNESCAPED_UNICODE)) . ')"' : '') . '>'
         . csrf_field();
     foreach ($felder as $k => $v) {
         $html .= '<input type="hidden" name="' . e($k) . '" value="' . e($v) . '">';
+    }
+    if ($icon !== '') {
+        return $html . '<button class="' . e($klasse) . '" type="submit" title="' . e($text) . '" aria-label="' . e($text) . '">' . $icon . '</button></form>';
     }
     return $html . '<button class="' . e($klasse) . '" type="submit">' . e($text) . '</button></form>';
 }

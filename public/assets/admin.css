@@ -27,3 +27,43 @@ form.inline { display: inline; margin: 0; }
 .status-veroeff.nein { background: #F3F4F2; color: #5A5E57; }
 .gefahr { border-color: #A61B1B !important; color: #A61B1B !important; }
 .login-box { max-width: 420px; margin: 32px auto 0; }
+
+/* Breiter als die öffentlichen Seiten */
+body.admin .seite, body.admin .admin-kopf-innen, body.admin .admin-wer { max-width: 1440px; }
+
+/* Rennen: Kopf und Werkzeugleiste */
+.rennen-kopf h2 { font-size: 20px; margin: 0 0 2px; }
+.werkzeugleiste { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between;
+  margin: 14px 0 4px; padding: 10px 0; border-top: 1px solid #E8EBE5; border-bottom: 1px solid #E8EBE5; }
+.werkzeugleiste .gruppe-links, .werkzeugleiste .gruppe-rechts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.status-veroeff { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; font-size: 13px; font-weight: 600; }
+.btn-gruen { background: #1E7A46; border-color: #1E7A46; }
+.btn-gruen:hover { background: #165C35; border-color: #165C35; }
+
+/* Suche */
+.such-zeile { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin: 6px 0 10px; }
+.such-feld { flex: 0 1 360px; }
+
+/* Tabellen kompakt, gestreift, Kopf bleibt stehen */
+table.liste td { padding: 7px 10px; }
+table.liste th { padding: 9px 10px; background: #fff; }
+table.liste.streifen tbody tr:nth-child(even) { background: #F7F8F6; }
+table.liste.streifen tbody tr:hover { background: #EEF3FA; }
+.tabelle-hoch { max-height: 70vh; overflow: auto; }
+.tabelle-hoch thead th { position: sticky; top: 0; z-index: 1; box-shadow: 0 1px 0 #D1D3CF; }
+.unterzeile { font-size: 12px; color: #6B6F68; line-height: 1.3; }
+.grau { color: #8A8E86; }
+td.aktion { width: 1%; text-align: right; padding-top: 3px !important; padding-bottom: 3px !important; }
+
+/* Sortieren */
+table.sortierbar th[data-typ] { cursor: pointer; user-select: none; }
+table.sortierbar th[data-typ]:hover { color: #004DA5; }
+table.sortierbar th[aria-sort="ascending"]::after { content: " ▲"; font-size: 10px; }
+table.sortierbar th[aria-sort="descending"]::after { content: " ▼"; font-size: 10px; }
+
+/* Symbol-Button (Löschen) */
+.btn-icon { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0;
+  border: 1px solid transparent; background: transparent; color: #8A8E86; cursor: pointer; border-radius: 0; }
+.btn-icon:hover, .btn-icon:focus-visible { color: #A61B1B; border-color: #E3A1A1; background: #FBEAEA; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
