@@ -6,6 +6,8 @@
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS login_fehlversuch;
+DROP TABLE IF EXISTS rennen_klasse;
+DROP TABLE IF EXISTS klasse_vorlage;
 DROP TABLE IF EXISTS teilnehmer;
 DROP TABLE IF EXISTS mannschaft;
 DROP TABLE IF EXISTS rennen;
@@ -22,6 +24,7 @@ CREATE TABLE rennen (
     mannschaft_groesse          TINYINT UNSIGNED  NOT NULL DEFAULT 4,
     mannschaft_wertung          TINYINT UNSIGNED  NOT NULL DEFAULT 3,
     familie_wertung             TINYINT UNSIGNED  NOT NULL DEFAULT 2,
+    familienwertung_aktiv       TINYINT(1)        NOT NULL DEFAULT 1,
     ergebnisse_veroeffentlicht  TINYINT(1)        NOT NULL DEFAULT 0,
     erstellt_am                 DATETIME          NOT NULL DEFAULT CURRENT_TIMESTAMP,
     geaendert_am                DATETIME          NULL ON UPDATE CURRENT_TIMESTAMP,
@@ -98,3 +101,36 @@ CREATE TABLE login_fehlversuch (
     KEY idx_fehlversuch_ip_zeit (ip, zeitpunkt),
     KEY idx_fehlversuch_name_zeit (benutzername, zeitpunkt)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Klassen: Jahrgang von–bis → Klasse.
+-- klasse_vorlage = Vorlage des Vereins (in der Verwaltung unter "Klassen" pflegbar);
+-- rennen_klasse  = Kopie je Rennen (beim Anlegen aus der Vorlage), damit alte Ergebnisse gleich bleiben.
+CREATE TABLE klasse_vorlage (
+    id             INT UNSIGNED      NOT NULL AUTO_INCREMENT,
+    name           VARCHAR(60)       NOT NULL,
+    jahrgang_von   SMALLINT UNSIGNED NOT NULL,
+    jahrgang_bis   SMALLINT UNSIGNED NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT chk_vorlage_jahre CHECK (jahrgang_von <= jahrgang_bis)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE rennen_klasse (
+    id             INT UNSIGNED      NOT NULL AUTO_INCREMENT,
+    rennen_id      INT UNSIGNED      NOT NULL,
+    name           VARCHAR(60)       NOT NULL,
+    jahrgang_von   SMALLINT UNSIGNED NOT NULL,
+    jahrgang_bis   SMALLINT UNSIGNED NOT NULL,
+    PRIMARY KEY (id),
+    KEY idx_rennen_klasse_rennen (rennen_id),
+    CONSTRAINT fk_rennen_klasse_rennen FOREIGN KEY (rennen_id)
+        REFERENCES rennen (id) ON DELETE CASCADE,
+    CONSTRAINT chk_rennen_klasse_jahre CHECK (jahrgang_von <= jahrgang_bis)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Startwerte der Vorlage (Saison 2026/27) – mit dem Verein abstimmen und in der Verwaltung anpassen.
+INSERT INTO klasse_vorlage (name, jahrgang_von, jahrgang_bis) VALUES
+ ('Kinder',    2017, 2026),
+ ('Schüler',   2012, 2016),
+ ('Jugend',    2008, 2011),
+ ('Allgemein', 1978, 2007),
+ ('Senioren',  1920, 1977);

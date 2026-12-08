@@ -24,23 +24,24 @@ Er arbeitet am **Windows-Laptop (PowerShell)** und auf der Test-VM per `ssh test
 | Pfad | Inhalt |
 |---|---|
 | `public/` | DocumentRoot. `index.php` (Rennübersicht), `anmelden.php`, `danke.php`, `ergebnisse.php`, `status.php` (nur bei debug) |
-| `public/admin/` | Verwaltung: `login`, `logout`, `index` (Rennen/Teilnehmer/Wertungen), `rennen` (anlegen/bearbeiten/löschen), `benutzer`, `passwort`, `export`, `import`, `sicherung` |
+| `public/admin/` | Verwaltung: `login`, `logout`, `index` (Rennen/Teilnehmer/Wertungen), `rennen` (anlegen/bearbeiten/löschen), `benutzer`, `passwort`, `klassen` (Vorlage bzw. `?rennen=ID`), `export`, `import`, `sicherung` |
 | `public/app_root.php` | Pfad zum App-Ordner (beim Hoster anpassbar, wenn `src/` außerhalb des Web-Ordners liegt) |
 | `src/bootstrap.php` | Config laden, `cfg()`, Fehleranzeige, Autoload, Sicherheits-Header, lädt alle Module |
-| `src/helpers.php` | `db()` (PDO), `e()`, Session, CSRF, Login/Rollen, Mail (`log`/`send`), Log, Flash, `klasse()`, `feld()`, `zeit_parse()`, `zeit_text()` |
+| `src/helpers.php` | `db()` (PDO), `e()`, Session, CSRF, Login/Rollen, Mail (`log`/`send`), Log, Flash, Klassen (`klasse()`, `klassen_des_rennens()`, `klasse_aus_tabelle()`, `klassen_pruefen()`, `klassen_luecken()`, `klassen_aus_vorlage()`), `feld()`, `zeit_parse()`, `zeit_text()` |
 | `src/wertung.php` | `teilnehmer_liste()`, `einzelwertung()`, `gruppenwertung()`, `mannschaftswertung()`, `familienwertung()` |
 | `src/zeitimport.php` | `import_pruefen()` – Prüfung der Excel-Zeilen, ohne PhpSpreadsheet (testbar) |
 | `src/excel.php` | `excel_zeile/kopf/blatt/senden()` – Text immer als Text (kein Formel-Einschleusen) |
 | `src/layout.php`, `src/admin_layout.php` | Seitenrahmen; `post_button()` mit CSRF, Rückfrage, optional Icon |
 | `sql/schema.sql` | Neuaufbau – **löscht alle Tabellen**, nur für leere Datenbank |
 | `sql/testdaten.sql` | Erfundene Testdaten, nie beim Hoster |
+| `sql/migration_NNN_*.sql` | Änderungen für bestehende Datenbanken (001: Klassentabellen, 002: Familienwertung schaltbar) |
 | `tools/create_admin.php` | Admin anlegen (CLI) |
 | `tools/update-rennanmeldung.ps1` | Update der Test-VM: pull, Tests, scp, Rechte (`-Composer`, `-OhnePull`) |
 | `tests/run.php` | Automatische Tests der Fachlogik: `php tests/run.php` |
 | `docs/` | `testumgebung.md`, `entscheidungen.md`, `bedienung.md` |
 | `config.example.php` | Vorlage; echte `config.php` nie ins Repo |
 
-Datenbank: `rennen`, `mannschaft`, `teilnehmer`, `benutzer`, `login_fehlversuch`.
+Datenbank: `rennen`, `mannschaft`, `teilnehmer`, `benutzer`, `login_fehlversuch`, `klasse_vorlage`, `rennen_klasse`.
 
 ## Regeln im Code
 - Datenbank nur mit Prepared Statements; jede Ausgabe durch `e()`.
@@ -53,10 +54,15 @@ Datenbank: `rennen`, `mannschaft`, `teilnehmer`, `benutzer`, `login_fehlversuch`
 - **Rennart** je Rennen: `einzel`, `team`, `kombi`; das Anmeldeformular zeigt nur Passendes.
 - **Mannschaft**: zuerst Mannschaft (Name eindeutig je Rennen, Ansprechperson), darunter genau
   `mannschaft_groesse` Fahrer (2–10, alle Pflicht). Wertung: Summe der `mannschaft_wertung` besten Zeiten.
-- **Familie**: Häkchen je Person + Familienname (leer → „Familie <Nachname>“); Wertung: Summe der `familie_wertung` besten Zeiten.
+- **Familie**: je Rennen ein-/ausschaltbar (`rennen.familienwertung_aktiv`, Helfer `mit_familienwertung()`); wenn aktiv:
+  Häkchen je Person + Familienname (leer → „Familie <Nachname>“); Wertung: Summe der `familie_wertung` besten Zeiten.
+  Wenn aus: keine Familienfelder im Formular, kein Reiter/Excel-Blatt; vorhandene Familiendaten bleiben gespeichert.
 - Weniger Zeiten als gefordert → „nicht gewertet“. DNF/DNS/DSQ zählen nicht. Gleiche Zeit = gleicher Rang.
-- **Altersklassen** aus Geburtsjahr (Alter im Rennjahr), Grenzen in `config.php` `klassen`; Standard:
-  Kinder ≤10, Schüler ≤15, Jugend ≤19, Allgemein ≤49, Senioren. **Kategorie (m/w) und Klasse bleiben getrennte Spalten.**
+- **Klassen nach Jahrgangstabelle** (Jahrgang von–bis → Klasse), nicht nach Alter. Der Verein pflegt eine **Vorlage**
+  (Verwaltung → Klassen, mit „Alle Jahrgänge + 1“ für die neue Saison); jedes Rennen bekommt beim Anlegen eine **Kopie**
+  (`rennen_klasse`) und kann sie einzeln ändern – alte Ergebnisse bleiben so stabil. Klasse wird live berechnet
+  (nicht beim Teilnehmer gespeichert). Keine Überschneidungen erlaubt; Lücken und Personen ohne Klasse („–“) werden angezeigt.
+  Reihenfolge: jüngste Klasse zuerst. **Kategorie (m/w) und Klasse bleiben getrennte Spalten.**
 - **Einwilligung** zur Veröffentlichung ist Pflicht; öffentlich nur Name, Jahrgang, Klasse, Mannschaft, Zeit – nie E-Mail.
 - **Ergebnisse** erst öffentlich, wenn ein Administrator freigibt.
 - **Benutzer** gelten global (nicht pro Rennen). Rollen: Administrator (alles) und Auswerter (ansehen, Export, Import).
@@ -87,7 +93,7 @@ Datenbank: `rennen`, `mannschaft`, `teilnehmer`, `benutzer`, `login_fehlversuch`
 ## Offen
 - Excel-Export/-Import und Datensicherung auf der Test-VM durchtesten.
 - Logo (SVG kommt vom Entwickler) in Anmeldeseiten und Verwaltung einbauen.
-- Mit dem Verein klären: Altersklassen-Grenzen, Wertungsregeln, Einwilligungstext + Link Datenschutzerklärung.
+- Mit dem Verein klären: Klassen und Jahrgänge (Startwerte in `schema.sql` sind ein Beispiel), Wertungsregeln, Einwilligungstext + Link Datenschutzerklärung.
 - Hoster klären: Web-Ordner/Ordner außerhalb, PHP-Version (8.3 empfohlen), `mail()` oder SMTP nötig, HTTPS.
 - Bei iframe-Einbindung: automatische Höhe (postMessage) noch einbauen.
 - Bedienungsanleitung für den Verein (mit Screenshots, als PDF), wenn alles fertig ist.

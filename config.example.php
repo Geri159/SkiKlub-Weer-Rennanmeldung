@@ -48,15 +48,6 @@ return [
         'verwaltung_link' => true,
     ],
 
-    // Altersklassen: Name und Alter "bis einschließlich" (Alter im Jahr des Rennens).
-    'klassen' => [
-        ['Kinder', 10],
-        ['Schüler', 15],
-        ['Jugend', 19],
-        ['Allgemein', 49],
-        ['Senioren', 999],
-    ],
-
     'login' => [
         'max_versuche'  => 5,       // so viele Fehlversuche je IP bzw. Benutzer …
         'sperre_min'    => 15,      // … innerhalb dieser Minuten, dann vorübergehend gesperrt

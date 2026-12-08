@@ -38,11 +38,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $rennen = db()->query('SELECT * FROM rennen ORDER BY datum, id')->fetchAll();
     excel_blatt($ss, 'Rennen',
-        ['ID', 'Name', 'Datum', 'Ort', 'Anmeldeschluss', 'Rennart', 'Fahrer pro Mannschaft', 'Gewertet Mannschaft', 'Gewertet Familie', 'Ergebnisse veröffentlicht', 'Angelegt'],
+        ['ID', 'Name', 'Datum', 'Ort', 'Anmeldeschluss', 'Rennart', 'Fahrer pro Mannschaft', 'Gewertet Mannschaft', 'Familienwertung', 'Gewertet Familie', 'Ergebnisse veröffentlicht', 'Angelegt'],
         array_map(fn($r) => [
             (int) $r['id'], $r['name'], datum_format($r['datum']), $r['ort'], datum_format($r['anmeldeschluss']),
             RENNART_TEXT[$r['typ']] ?? $r['typ'], (int) $r['mannschaft_groesse'], (int) $r['mannschaft_wertung'],
-            (int) $r['familie_wertung'], (int) $r['ergebnisse_veroeffentlicht'] === 1 ? 'ja' : 'nein', (string) $r['erstellt_am'],
+            mit_familienwertung($r) ? 'ja' : 'nein', (int) $r['familie_wertung'], (int) $r['ergebnisse_veroeffentlicht'] === 1 ? 'ja' : 'nein', (string) $r['erstellt_am'],
         ], $rennen)
     );
 
@@ -69,7 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
          'Familienwertung', 'Familie', 'Zeit', 'Status', 'Einwilligung am', 'Angemeldet'],
         array_map(fn($t) => [
             (int) $t['id'], (int) $t['rennen_id'], $t['rennen'], $t['nachname'], $t['vorname'], (int) $t['geburtsjahr'],
-            $t['kategorie'], klasse((int) $t['geburtsjahr'], $t['renndatum']), $t['email'], $t['mannschaft'] ?? '',
+            $t['kategorie'], klasse((int) $t['geburtsjahr'], (int) $t['rennen_id']), $t['email'], $t['mannschaft'] ?? '',
             (int) $t['familienwertung'] === 1 ? 'ja' : 'nein', $t['familie'] ?? '',
             $t['zeit'] !== null ? zeit_format((float) $t['zeit']) : '', $t['status'] ?? '',
             (string) $t['einwilligung_am'], (string) $t['erstellt_am'],

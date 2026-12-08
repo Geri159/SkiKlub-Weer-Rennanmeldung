@@ -10,7 +10,7 @@
 | Mannschaftsgröße | pro Rennen einstellbar (2–10), alle Plätze Pflicht; Zahl der gewerteten Zeiten ebenfalls einstellbar | Wunsch Verein; Wertung muss zur Größe passen |
 | Rennart | Einzel, Mannschaft oder kombiniert pro Rennen | Anmeldeformular zeigt nur die passenden Möglichkeiten |
 | Wertung | Mannschaft und Familie: Summe der n besten Zeiten; weniger Zeiten = nicht gewertet; DNF/DNS/DSQ zählen nicht | einfache, nachvollziehbare Regel; n pro Rennen einstellbar |
-| Altersklassen | aus Geburtsjahr, Alter im Jahr des Rennens; Grenzen in `config.php` | Grenzen sind noch frei gewählt (Kinder ≤10, Schüler ≤15, Jugend ≤19, Allgemein ≤49, Senioren) |
+| Klassen | Tabelle Jahrgang von–bis → Klasse; Vorlage + Kopie je Rennen; live berechnet | Wunsch Verein (Einteilung nach Jahrgängen, vom Verein selbst pflegbar); Kopie je Rennen, damit Ergebnisse vergangener Saisonen nicht umgeschrieben werden |
 | Benutzer | global für alle Rennen; Rollen Administrator und Auswerter | Wunsch Verein |
 | Passwörter | `password_hash`, mind. 12 Zeichen; Sperre nach 5 Fehlversuchen in 15 Minuten | Schutz gegen Raten |
 | Zurücksetzen | Administrator setzt neues Passwort, kein Mail-Link | weniger Aufwand am Hosting, für wenige Vereinsleute ausreichend |

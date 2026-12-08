@@ -106,7 +106,9 @@ $gruppenBlatt = function (string $titel, string $spalte, array $liste, int $n) u
 if ($rennen['typ'] !== 'einzel') {
     $gruppenBlatt('Mannschaftswertung', 'Mannschaft', mannschaftswertung($rennen, $teilnehmer), (int) $rennen['mannschaft_wertung']);
 }
-$gruppenBlatt('Familienwertung', 'Familie', familienwertung($rennen, $teilnehmer), (int) $rennen['familie_wertung']);
+if (mit_familienwertung($rennen)) {
+    $gruppenBlatt('Familienwertung', 'Familie', familienwertung($rennen, $teilnehmer), (int) $rennen['familie_wertung']);
+}
 
 $ss->setActiveSheetIndex(1);   // beim Öffnen gleich "Teilnehmer" zeigen
 
