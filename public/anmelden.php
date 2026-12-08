@@ -124,7 +124,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && anmeldung_offen($rennen)) {
 
     $einwilligung = !empty($_POST['einwilligung']);
     if (!$einwilligung) {
-        $fehler[] = 'Bitte der Veröffentlichung in den Ergebnislisten zustimmen.';
+        $fehler[] = 'Bitte der Veröffentlichung in Start- und Ergebnisliste zustimmen.';
         $markiert[] = 'einwilligung';
     }
 
@@ -367,7 +367,7 @@ seite_kopf('Anmeldung ' . $rennen['name']);
     <label class="haekchen">
       <input type="checkbox" name="einwilligung" value="1"<?= !empty($werte['einwilligung']) ? ' checked' : '' ?>>
       <span>Ich bin einverstanden, dass Name, Jahrgang, Klasse, <?= $art === 'team' ? 'Mannschaft ' : '' ?>und Zeit
-        <?= $art === 'team' ? 'aller angemeldeten Personen ' : '' ?>in den Ergebnislisten auf der Homepage des
+        <?= $art === 'team' ? 'aller angemeldeten Personen ' : '' ?>in der Startliste und in den Ergebnislisten auf der Homepage des
         <?= e(cfg('app.vereinsname')) ?> veröffentlicht werden. E-Mail-Adressen werden nicht veröffentlicht.
         Bei Minderjährigen bestätigt das ein Elternteil.
         <a href="<?= e(cfg('app.datenschutz_url')) ?>" target="_blank" rel="noopener">Datenschutzerklärung</a> *</span>

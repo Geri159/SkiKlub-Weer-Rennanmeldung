@@ -23,7 +23,7 @@ Er arbeitet am **Windows-Laptop (PowerShell)** und auf der Test-VM per `ssh test
 ## Aufbau
 | Pfad | Inhalt |
 |---|---|
-| `public/` | DocumentRoot. `index.php` (Rennübersicht), `anmelden.php`, `danke.php`, `ergebnisse.php`, `status.php` (nur bei debug) |
+| `public/` | DocumentRoot. `index.php` (Rennübersicht), `anmelden.php`, `danke.php`, `startliste.php`, `ergebnisse.php`, `status.php` (nur bei debug) |
 | `public/admin/` | Verwaltung: `login`, `logout`, `index` (Rennen/Teilnehmer/Wertungen), `rennen` (anlegen/bearbeiten/löschen), `benutzer`, `passwort`, `klassen` (Vorlage bzw. `?rennen=ID`), `export`, `import`, `sicherung` |
 | `public/app_root.php` | Pfad zum App-Ordner (beim Hoster anpassbar, wenn `src/` außerhalb des Web-Ordners liegt) |
 | `src/bootstrap.php` | Config laden, `cfg()`, Fehleranzeige, Autoload, Sicherheits-Header, lädt alle Module |
@@ -63,7 +63,9 @@ Datenbank: `rennen`, `mannschaft`, `teilnehmer`, `benutzer`, `login_fehlversuch`
   (`rennen_klasse`) und kann sie einzeln ändern – alte Ergebnisse bleiben so stabil. Klasse wird live berechnet
   (nicht beim Teilnehmer gespeichert). Keine Überschneidungen erlaubt; Lücken und Personen ohne Klasse („–“) werden angezeigt.
   Reihenfolge: jüngste Klasse zuerst. **Kategorie (m/w) und Klasse bleiben getrennte Spalten.**
-- **Einwilligung** zur Veröffentlichung ist Pflicht; öffentlich nur Name, Jahrgang, Klasse, Mannschaft, Zeit – nie E-Mail.
+- **Einwilligung** zur Veröffentlichung in Start- und Ergebnisliste ist Pflicht; öffentlich nur Name, Jahrgang, Kategorie, Klasse,
+  Mannschaft (Startliste) bzw. zusätzlich Zeit (Ergebnisse) – nie E-Mail, nie Nenngeld.
+- **Startliste** öffentlich, automatisch ab der ersten Anmeldung (Button auf der Rennkarte), ohne Freigabe.
 - **Nenngeld**: in der Verwaltung abhaken (Administratoren und Auswerter), Einzel je Person (`teilnehmer.bezahlt_am`),
   Mannschaft je Mannschaft (`mannschaft.bezahlt_am`, gilt für alle Mitglieder); Helfer `nenngeld_bezahlt()`. Nie öffentlich.
 - **Ergebnisse** erst öffentlich, wenn ein Administrator freigibt.

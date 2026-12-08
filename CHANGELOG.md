@@ -5,6 +5,7 @@ Versionsnummern nach dem Schema Haupt.Neben.Korrektur.
 
 ## [Unveröffentlicht]
 ### Neu
+- Öffentliche Startliste je Rennen (`startliste.php`), Button „Startliste“ auf der Rennkarte ab der ersten Anmeldung; gruppiert nach Klasse und Kategorie, Reiter „Mannschaften“
 - Nenngeld in der Verwaltung abhaken: Einzelanmeldung je Person, Mannschaft je Mannschaft; Zähler beim Rennen; Spalte in Export und Sicherung
 - `sql/migration_003_nenngeld.sql`
 - Familienwertung je Rennen ein- und ausschaltbar (Rennen bearbeiten); ohne Familienwertung keine Familienfelder im Formular, kein Reiter, kein Excel-Blatt
@@ -21,6 +22,7 @@ Versionsnummern nach dem Schema Haupt.Neben.Korrektur.
 - Link „Verwaltung“ unten auf den öffentlichen Seiten (abschaltbar mit `app.verwaltung_link`)
 - Tests für Zeiten lesen und Zeit-Import
 ### Geändert
+- Einwilligungstext: Veröffentlichung in Start- **und** Ergebnisliste
 - Klasse wird nicht mehr aus Altersgrenzen in `config.php` berechnet (`klassen` aus der Konfiguration entfernt)
 - Excel-Hilfsfunktionen nach `src/excel.php` ausgelagert (Export und Sicherung nutzen sie gemeinsam)
 - Teilnehmertabelle der Verwaltung kompakter: Name und E-Mail in einer Spalte, Familie nur wenn gesetzt, Löschen als Symbol, gestreift, Kopf bleibt stehen; Suchfeld und Sortieren per Klick

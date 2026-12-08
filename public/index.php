@@ -50,6 +50,9 @@ seite_kopf('Anmeldung Skirennen');
       <?php if (!$offen): ?>
         <span class="klein">Anmeldung geschlossen</span>
       <?php endif; ?>
+      <?php if ((int) $r['anzahl'] > 0): ?>
+        <a class="btn2" href="startliste.php?rennen=<?= (int) $r['id'] ?>">Startliste</a>
+      <?php endif; ?>
       <?php if ((int) $r['ergebnisse_veroeffentlicht'] === 1 && is_file(__DIR__ . '/ergebnisse.php')): ?>
         <a class="btn2" href="ergebnisse.php?rennen=<?= (int) $r['id'] ?>">Ergebnisse</a>
       <?php endif; ?>

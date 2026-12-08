@@ -9,6 +9,7 @@
    Leere E-Mail bei einer Person = Adresse der Ansprechperson.
 4. Häkchen zur Veröffentlichung in den Ergebnislisten setzen (Pflicht; bei Minderjährigen ein Elternteil).
 5. Bestätigungsmail an die angegebene Adresse.
+6. Ab der ersten Anmeldung zeigt die Rennkarte den Button **„Startliste“**: alle Angemeldeten nach Klasse und Kategorie, bei Mannschaftsrennen zusätzlich die Mannschaften. Ohne E-Mail und Nenngeld.
 
 Nach dem Anmeldeschluss ist keine Anmeldung mehr möglich. Doppelte Personen und vergebene Mannschaftsnamen werden abgelehnt.
 
