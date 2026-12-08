@@ -5,6 +5,7 @@ Versionsnummern nach dem Schema Haupt.Neben.Korrektur.
 
 ## [Unveröffentlicht]
 ### Neu
+- `CLAUDE.md` mit Projektwissen (Technik, Regeln, Umgebungen, Arbeitsweise, offene Punkte)
 - Datensicherung in der Verwaltung (nur Administratoren): alle Rennen, Mannschaften, Teilnehmer und Benutzer als Excel-Datei, ohne Passwörter
 - `tools/update-rennanmeldung.ps1`: neuen Stand mit einem Befehl auf die Test-VM bringen (Pull, Tests, Kopieren, Rechte)
 - Excel-Export eines Rennens: Blätter Info, Teilnehmer (mit ID und Zeit-Spalte), Einzel-, Mannschafts- und Familienwertung

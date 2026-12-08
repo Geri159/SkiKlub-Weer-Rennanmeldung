@@ -1,0 +1,94 @@
+# CLAUDE.md – Rennanmeldung Skiklub Weer
+
+Kontext für Claude (neuer Chat, Projekt, Claude Code). Sprache mit dem Entwickler: **Deutsch**, kurz, Schritt für Schritt.
+Er arbeitet am **Windows-Laptop (PowerShell)** und auf der Test-VM per `ssh test`.
+
+## Worum es geht
+- Online-Anmeldung für Skirennen des **Skiklub Weer** (Homepage https://www.skweer.at, gebaut mit **Siquando**).
+- **Kundenauftrag** (über GMS). Der Entwickler richtet ein und übergibt; die Verwaltung macht der Verein selbst im Browser.
+  Er greift nur bei Fehlern ein (Korrekturen). Alles muss ohne Datenbank-Werkzeug bedienbar sein.
+- Klickbares Mockup (Stand der Abstimmung): https://claude.ai/artifact/RrjccddDKx9bYduqAHDzFr
+
+## Technik und harte Grenzen
+- PHP **ohne Framework**, HTML/CSS, wenig JavaScript ohne Bibliothek (`public/assets/admin.js`).
+- **PHP 8.1 ist die Untergrenze** (Verein läuft auf 8.1, Test-VM auf 8.3). Keine Sprachmittel ab 8.2 (z. B. `readonly`-Klassen,
+  typisierte Klassenkonstanten, `json_validate()`). `composer.json` ist per `config.platform.php = 8.1.0` festgelegt.
+- **MySQL 8.0 (VM) und 8.4 (Hoster)**: SQL muss auf beiden laufen; jedes `CREATE TABLE` mit
+  `DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`; kein `DEFINER`, keine Rechte-Befehle; kein `VALUES()` in
+  `ON DUPLICATE KEY` (stattdessen Alias `AS neu`).
+- Einzige Abhängigkeit: **PhpSpreadsheet** (Composer). Beim Hoster gibt es kein Composer → `vendor/` wird mitkopiert.
+- Kein Laden von externen Diensten (Google Fonts, CDNs): DSGVO. Open Sans liegt in `public/assets/fonts/` (OFL).
+- Zeilenenden LF (`.gitattributes`), Einrückung 4 Leerzeichen, CSS/JS/JSON 2 (`.editorconfig`).
+
+## Aufbau
+| Pfad | Inhalt |
+|---|---|
+| `public/` | DocumentRoot. `index.php` (Rennübersicht), `anmelden.php`, `danke.php`, `ergebnisse.php`, `status.php` (nur bei debug) |
+| `public/admin/` | Verwaltung: `login`, `logout`, `index` (Rennen/Teilnehmer/Wertungen), `rennen` (anlegen/bearbeiten/löschen), `benutzer`, `passwort`, `export`, `import`, `sicherung` |
+| `public/app_root.php` | Pfad zum App-Ordner (beim Hoster anpassbar, wenn `src/` außerhalb des Web-Ordners liegt) |
+| `src/bootstrap.php` | Config laden, `cfg()`, Fehleranzeige, Autoload, Sicherheits-Header, lädt alle Module |
+| `src/helpers.php` | `db()` (PDO), `e()`, Session, CSRF, Login/Rollen, Mail (`log`/`send`), Log, Flash, `klasse()`, `feld()`, `zeit_parse()`, `zeit_text()` |
+| `src/wertung.php` | `teilnehmer_liste()`, `einzelwertung()`, `gruppenwertung()`, `mannschaftswertung()`, `familienwertung()` |
+| `src/zeitimport.php` | `import_pruefen()` – Prüfung der Excel-Zeilen, ohne PhpSpreadsheet (testbar) |
+| `src/excel.php` | `excel_zeile/kopf/blatt/senden()` – Text immer als Text (kein Formel-Einschleusen) |
+| `src/layout.php`, `src/admin_layout.php` | Seitenrahmen; `post_button()` mit CSRF, Rückfrage, optional Icon |
+| `sql/schema.sql` | Neuaufbau – **löscht alle Tabellen**, nur für leere Datenbank |
+| `sql/testdaten.sql` | Erfundene Testdaten, nie beim Hoster |
+| `tools/create_admin.php` | Admin anlegen (CLI) |
+| `tools/update-rennanmeldung.ps1` | Update der Test-VM: pull, Tests, scp, Rechte (`-Composer`, `-OhnePull`) |
+| `tests/run.php` | Automatische Tests der Fachlogik: `php tests/run.php` |
+| `docs/` | `testumgebung.md`, `entscheidungen.md`, `bedienung.md` |
+| `config.example.php` | Vorlage; echte `config.php` nie ins Repo |
+
+Datenbank: `rennen`, `mannschaft`, `teilnehmer`, `benutzer`, `login_fehlversuch`.
+
+## Regeln im Code
+- Datenbank nur mit Prepared Statements; jede Ausgabe durch `e()`.
+- Jedes POST-Formular: `csrf_field()` + `csrf_check()`; nach POST Weiterleitung (PRG) mit `flash_set()`.
+- Rechte: `require_login()` bzw. `require_login('admin')`; Rolle wird bei jedem Aufruf aus der DB gelesen.
+- Excel: nur über `src/excel.php`; Benutzereingaben nie als Formel schreiben.
+- Code, Bezeichner und Oberfläche auf Deutsch.
+
+## Fachliche Regeln (mit dem Verein abgestimmt)
+- **Rennart** je Rennen: `einzel`, `team`, `kombi`; das Anmeldeformular zeigt nur Passendes.
+- **Mannschaft**: zuerst Mannschaft (Name eindeutig je Rennen, Ansprechperson), darunter genau
+  `mannschaft_groesse` Fahrer (2–10, alle Pflicht). Wertung: Summe der `mannschaft_wertung` besten Zeiten.
+- **Familie**: Häkchen je Person + Familienname (leer → „Familie <Nachname>“); Wertung: Summe der `familie_wertung` besten Zeiten.
+- Weniger Zeiten als gefordert → „nicht gewertet“. DNF/DNS/DSQ zählen nicht. Gleiche Zeit = gleicher Rang.
+- **Altersklassen** aus Geburtsjahr (Alter im Rennjahr), Grenzen in `config.php` `klassen`; Standard:
+  Kinder ≤10, Schüler ≤15, Jugend ≤19, Allgemein ≤49, Senioren. **Kategorie (m/w) und Klasse bleiben getrennte Spalten.**
+- **Einwilligung** zur Veröffentlichung ist Pflicht; öffentlich nur Name, Jahrgang, Klasse, Mannschaft, Zeit – nie E-Mail.
+- **Ergebnisse** erst öffentlich, wenn ein Administrator freigibt.
+- **Benutzer** gelten global (nicht pro Rennen). Rollen: Administrator (alles) und Auswerter (ansehen, Export, Import).
+  Mindestens ein aktiver Admin bleibt immer; eigenes Konto nicht selbst änderbar; Passwort ≥ 12 Zeichen; 5 Fehlversuche/15 min sperren.
+- **Zeiten**: Export mit ID-Spalte, Zeit-Spalte als Text; Import mit Vorschau. Formate: `0:58,42`, `58,42`, `0:58.42`,
+  Excel-Zeitwert, `DNF/DNS/DSQ`; leer = unverändert.
+
+## Umgebungen
+- **Test-VM** `test` (Heimserver, nur Heimnetz/Tailscale): `http://192.168.1.21:8081/` bzw. `http://test:8081/`,
+  Verwaltung `/admin/`. Ordner `/var/www/skweer-anmeldung/` (public, src, tools, sql, vendor, logs, config.php).
+  Rechte `geri:www-data`, Ordner 750, Dateien 640; `logs/` für www-data beschreibbar. Mails im Test → `logs/mail.log`.
+  Server/Firewall/Backup betreut das Projekt „HomeServer_Einrichtung“, nicht dieses.
+- **Hoster** (gleicher Hoster wie das Ahnenarchiv des Entwicklers, Datenbank-Host `mysql84d.ssl-net.net`): Datenbank im
+  Kundenbereich des **Vereins** anlegen, Tabellen per MySQL Workbench (`schema.sql`), erster Admin per Hash-INSERT.
+  `config.php`: `mail.mode='send'`, `cookie_secure=true`, `debug=false`. Einbindung in Siquando als Link auf `/anmeldung/`
+  (empfohlen) oder iframe. Siquando darf beim Veröffentlichen den Ordner `anmeldung` nicht löschen. Schritte: `docs/testumgebung.md`.
+- Zugangsdaten nur in KeePassXC, nie in Dateien, Chats oder Repos.
+
+## Arbeitsweise
+- Jede Änderung auf eigenem **Branch mit Pull Request** (Vorlage `.github/pull_request_template.md`), CHANGELOG-Eintrag,
+  `php tests/run.php` grün. Der Entwickler testet auf der VM und merged.
+- Update der VM am Laptop: `git switch main; git pull; .\tools\update-rennanmeldung.ps1`.
+- Im Claude-Sandbox gibt es kein MySQL und kein Composer-Internet: PhpSpreadsheet-Teile (Export, Import, Sicherung) dort
+  nicht ausführbar → im PR als „auf der VM prüfen“ markieren. Abläufe mit DB lassen sich mit einer SQLite-Ersatzdatenbank
+  und `php -S` durchspielen (Spalten typisiert anlegen, sonst greifen Vergleiche nicht).
+- Schema-Änderungen nach dem Go-live nie über `schema.sql`, sondern als eigenes Skript `sql/migration_NNN_<was>.sql`.
+
+## Offen
+- Excel-Export/-Import und Datensicherung auf der Test-VM durchtesten.
+- Logo (SVG kommt vom Entwickler) in Anmeldeseiten und Verwaltung einbauen.
+- Mit dem Verein klären: Altersklassen-Grenzen, Wertungsregeln, Einwilligungstext + Link Datenschutzerklärung.
+- Hoster klären: Web-Ordner/Ordner außerhalb, PHP-Version (8.3 empfohlen), `mail()` oder SMTP nötig, HTTPS.
+- Bei iframe-Einbindung: automatische Höhe (postMessage) noch einbauen.
+- Bedienungsanleitung für den Verein (mit Screenshots, als PDF), wenn alles fertig ist.
+- `info.php` auf der VM löschen; beim Hoster nie anlegen.
