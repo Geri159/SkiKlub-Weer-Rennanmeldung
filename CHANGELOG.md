@@ -12,6 +12,8 @@ Versionsnummern nach dem Schema Haupt.Neben.Korrektur.
 - Link „Verwaltung“ unten auf den öffentlichen Seiten (abschaltbar mit `app.verwaltung_link`)
 - Tests für Zeiten lesen und Zeit-Import
 ### Geändert
+- Teilnehmertabelle der Verwaltung kompakter: Name und E-Mail in einer Spalte, Familie nur wenn gesetzt, Löschen als Symbol, gestreift, Kopf bleibt stehen; Suchfeld und Sortieren per Klick
+- Werkzeugleiste beim Rennen in zwei Gruppen (Veröffentlichen | Bearbeiten, Import, Export); Verwaltung breiter (1440 px)
 - Tabellen-Styles von `admin.css` nach `style.css` verschoben (auch für öffentliche Ergebnisse)
 ### Behoben
 -

@@ -108,28 +108,33 @@ admin_kopf('Rennen', $user, 'rennen');
       $veroeff = (int) $rennen['ergebnisse_veroeffentlicht'] === 1;
       $mitZeit = count(array_filter($teilnehmer, 'hat_zeit'));
   ?>
-    <div class="kopfzeile">
-      <div>
-        <h2 style="font-size:20px;margin:0"><?= e($rennen['name']) ?></h2>
-        <div class="hinweis">
-          <?= e(datum_format($rennen['datum'])) ?> · <?= e($rennen['ort']) ?> · <?= e(RENNART_TEXT[$rennen['typ']] ?? '') ?>
-          <?php if ($rennen['typ'] !== 'einzel'): ?>(<?= (int) $rennen['mannschaft_groesse'] ?> Fahrer, <?= (int) $rennen['mannschaft_wertung'] ?> gewertet)<?php endif; ?>
-          · Anmeldeschluss <?= e(datum_format($rennen['anmeldeschluss'] ?: $rennen['datum'])) ?>
-        </div>
-        <div class="hinweis"><?= count($teilnehmer) ?> Teilnehmer:innen · <?= $mitZeit ?> mit Zeit</div>
+    <div class="rennen-kopf">
+      <h2><?= e($rennen['name']) ?></h2>
+      <div class="hinweis">
+        <?= e(datum_format($rennen['datum'])) ?> · <?= e($rennen['ort']) ?> · <?= e(RENNART_TEXT[$rennen['typ']] ?? '') ?>
+        <?php if ($rennen['typ'] !== 'einzel'): ?>(<?= (int) $rennen['mannschaft_groesse'] ?> Fahrer, <?= (int) $rennen['mannschaft_wertung'] ?> gewertet)<?php endif; ?>
+        · Anmeldeschluss <?= e(datum_format($rennen['anmeldeschluss'] ?: $rennen['datum'])) ?>
       </div>
-      <div class="knoepfe">
-        <span class="status-veroeff <?= $veroeff ? 'ja' : 'nein' ?>">Ergebnisse <?= $veroeff ? 'veröffentlicht' : 'nicht veröffentlicht' ?></span>
+      <div class="hinweis"><?= count($teilnehmer) ?> Teilnehmer:innen · <?= $mitZeit ?> mit Zeit</div>
+    </div>
+
+    <div class="werkzeugleiste">
+      <div class="gruppe-links">
+        <span class="status-veroeff <?= $veroeff ? 'ja' : 'nein' ?>"><?= $veroeff ? '● Ergebnisse veröffentlicht' : '○ Ergebnisse nicht veröffentlicht' ?></span>
         <?php if ($admin): ?>
-          <a class="btn2" href="rennen.php?id=<?= (int) $rennen['id'] ?>">Rennen bearbeiten</a>
           <?= post_button('index.php', ['aktion' => 'veroeffentlichen', 'rennen' => $rennen['id'], 'wert' => $veroeff ? 0 : 1, 'tab' => $tab],
-              $veroeff ? 'Veröffentlichung zurückziehen' : 'Ergebnisse veröffentlichen', $veroeff ? 'btn2' : 'btn') ?>
+              $veroeff ? 'Zurückziehen' : 'Veröffentlichen', $veroeff ? 'btn2' : 'btn') ?>
+        <?php endif; ?>
+      </div>
+      <div class="gruppe-rechts">
+        <?php if ($admin): ?>
+          <a class="btn2" href="rennen.php?id=<?= (int) $rennen['id'] ?>">Bearbeiten</a>
         <?php endif; ?>
         <?php if (is_file(__DIR__ . '/import.php')): ?>
           <a class="btn2" href="import.php?rennen=<?= (int) $rennen['id'] ?>">Zeiten importieren</a>
         <?php endif; ?>
         <?php if (is_file(__DIR__ . '/export.php')): ?>
-          <a class="btn" style="background:#1E7A46;border-color:#1E7A46" href="export.php?rennen=<?= (int) $rennen['id'] ?>">Excel exportieren</a>
+          <a class="btn btn-gruen" href="export.php?rennen=<?= (int) $rennen['id'] ?>">Excel exportieren</a>
         <?php endif; ?>
       </div>
     </div>
@@ -144,33 +149,51 @@ admin_kopf('Rennen', $user, 'rennen');
       <?php if (!$teilnehmer): ?>
         <p>Noch keine Anmeldungen.</p>
       <?php else: ?>
-      <div class="tabelle-box">
-        <table class="liste">
-          <thead><tr><th>ID</th><th>Nachname</th><th>Vorname</th><th>Jg.</th><th>Kat.</th><th>Klasse</th><th>Mannschaft</th><th>Familie</th><th class="zahl">Zeit</th><th>E-Mail</th><?php if ($admin): ?><th></th><?php endif; ?></tr></thead>
+      <div class="such-zeile">
+        <label class="feld such-feld">Suchen<input class="eingabe" type="search" data-filter="tn-tabelle" placeholder="Name, Mannschaft, Familie, Klasse …" autocomplete="off"></label>
+        <span class="klein" data-treffer="tn-tabelle"></span>
+      </div>
+      <div class="tabelle-box tabelle-hoch">
+        <table class="liste streifen sortierbar" id="tn-tabelle">
+          <thead><tr>
+            <th data-typ="zahl" class="zahl">ID</th>
+            <th data-typ="text">Name</th>
+            <th data-typ="zahl">Jg.</th>
+            <th data-typ="text">Kat.</th>
+            <th data-typ="text">Klasse</th>
+            <th data-typ="text">Mannschaft</th>
+            <th data-typ="text">Familie</th>
+            <th data-typ="zahl" class="zahl">Zeit</th>
+            <?php if ($admin): ?><th class="ohne-sort"><span class="sr-only">Aktion</span></th><?php endif; ?>
+          </tr></thead>
           <tbody>
-          <?php foreach ($teilnehmer as $t): ?>
+          <?php foreach ($teilnehmer as $t):
+              $sortZeit = hat_zeit($t) ? sprintf('%.2f', $t['zeit']) : (($t['status'] ?? null) ? '90000' : '99999');
+          ?>
             <tr>
-              <td class="klein"><?= (int) $t['id'] ?></td>
-              <td><strong><?= e($t['nachname']) ?></strong></td>
-              <td><?= e($t['vorname']) ?></td>
+              <td class="zahl grau"><?= (int) $t['id'] ?></td>
+              <td data-sort="<?= e($t['nachname'] . ' ' . $t['vorname']) ?>">
+                <strong><?= e($t['nachname']) ?></strong> <?= e($t['vorname']) ?>
+                <div class="unterzeile"><?= e($t['email']) ?></div>
+              </td>
               <td><?= (int) $t['geburtsjahr'] ?></td>
               <td><?= e($t['kategorie']) ?></td>
               <td><?= e($t['klasse']) ?></td>
-              <td><?= e($t['mannschaft'] ?? '–') ?></td>
-              <td><?= (int) $t['familienwertung'] === 1 ? e($t['familie'] ?: 'ja') : 'nein' ?></td>
-              <td class="zahl"><?= e(zeit_oder_status($t)) ?></td>
-              <td class="klein"><?= e($t['email']) ?></td>
+              <td><?= e($t['mannschaft'] ?? '') ?></td>
+              <td><?= (int) $t['familienwertung'] === 1 ? e($t['familie'] ?: 'Familie ' . $t['nachname']) : '' ?></td>
+              <td class="zahl" data-sort="<?= $sortZeit ?>"><?= hat_zeit($t) || ($t['status'] ?? null) ? e(zeit_oder_status($t)) : '<span class="grau">–</span>' ?></td>
               <?php if ($admin): ?>
-              <td><?= post_button('index.php', ['aktion' => 'teilnehmer_loeschen', 'rennen' => $rennen['id'], 'id' => $t['id'], 'tab' => 'tn'],
-                  'Löschen', 'btn2 btn-klein gefahr',
+              <td class="aktion"><?= post_button('index.php', ['aktion' => 'teilnehmer_loeschen', 'rennen' => $rennen['id'], 'id' => $t['id'], 'tab' => 'tn'],
+                  "{$t['vorname']} {$t['nachname']} löschen", 'btn-icon',
                   $t['mannschaft'] ? "{$t['vorname']} {$t['nachname']} löschen? Die Mannschaft „{$t['mannschaft']}“ hat danach eine Person weniger."
-                                   : "{$t['vorname']} {$t['nachname']} wirklich löschen?") ?></td>
+                                   : "{$t['vorname']} {$t['nachname']} wirklich löschen?", ICON_LOESCHEN) ?></td>
               <?php endif; ?>
             </tr>
           <?php endforeach; ?>
           </tbody>
         </table>
       </div>
+      <p class="klein">Zum Sortieren auf einen Spaltenkopf klicken, noch einmal klicken dreht die Reihenfolge um.</p>
       <?php endif; ?>
 
     <?php elseif ($tab === 'team' || $tab === 'fam'):
@@ -181,7 +204,7 @@ admin_kopf('Rennen', $user, 'rennen');
         <p>Noch keine <?= $tab === 'team' ? 'Mannschaften' : 'Familien' ?> angemeldet.</p>
       <?php else: ?>
       <div class="tabelle-box">
-        <table class="liste">
+        <table class="liste streifen">
           <thead><tr><th>Rang</th><th><?= $tab === 'team' ? 'Mannschaft' : 'Familie' ?></th><th>Mitglieder (Zeit)</th><th class="zahl">Summe</th><?php if ($admin && $tab === 'team'): ?><th></th><?php endif; ?></tr></thead>
           <tbody>
           <?php foreach ($liste as $g): ?>
@@ -191,8 +214,8 @@ admin_kopf('Rennen', $user, 'rennen');
               <td class="umbruch"><?= e(implode(', ', array_map(fn($t) => $t['vorname'] . ' ' . $t['nachname'] . ' (' . zeit_oder_status($t) . ')', $g['alle']))) ?></td>
               <td class="zahl"><?= $g['ok'] ? e(zeit_format($g['summe'])) : 'nicht gewertet' ?></td>
               <?php if ($admin && $tab === 'team'): ?>
-              <td><?= isset($mannschaftIds[$g['name']]) ? post_button('index.php', ['aktion' => 'mannschaft_loeschen', 'rennen' => $rennen['id'], 'id' => $mannschaftIds[$g['name']], 'tab' => 'team'],
-                  'Löschen', 'btn2 btn-klein gefahr', "Mannschaft „{$g['name']}“ mit allen Mitgliedern löschen?") : '' ?></td>
+              <td class="aktion"><?= isset($mannschaftIds[$g['name']]) ? post_button('index.php', ['aktion' => 'mannschaft_loeschen', 'rennen' => $rennen['id'], 'id' => $mannschaftIds[$g['name']], 'tab' => 'team'],
+                  "Mannschaft {$g['name']} löschen", 'btn-icon', "Mannschaft „{$g['name']}“ mit allen Mitgliedern löschen?", ICON_LOESCHEN) : '' ?></td>
               <?php endif; ?>
             </tr>
           <?php endforeach; ?>
