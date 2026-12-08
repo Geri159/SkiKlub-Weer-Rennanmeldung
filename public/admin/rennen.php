@@ -24,7 +24,7 @@ if ($rennen) {
 
 $w = $rennen ?? [
     'name' => '', 'datum' => '', 'ort' => '', 'anmeldeschluss' => '', 'typ' => 'kombi',
-    'mannschaft_groesse' => 4, 'mannschaft_wertung' => 3, 'familie_wertung' => 2,
+    'mannschaft_groesse' => 4, 'mannschaft_wertung' => 3, 'familie_wertung' => 2, 'familienwertung_aktiv' => 1,
 ];
 $fehler = [];
 
@@ -50,6 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'mannschaft_groesse' => (int) ($_POST['mannschaft_groesse'] ?? 4),
         'mannschaft_wertung' => (int) ($_POST['mannschaft_wertung'] ?? 3),
         'familie_wertung'    => (int) ($_POST['familie_wertung'] ?? 2),
+        'familienwertung_aktiv' => !empty($_POST['familienwertung_aktiv']) ? 1 : 0,
     ];
 
     $istDatum = fn(string $d) => (bool) preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) && checkdate((int) substr($d, 5, 2), (int) substr($d, 8, 2), (int) substr($d, 0, 4));
@@ -81,19 +82,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$fehler) {
         $werte = [
             $w['name'], $w['datum'], $w['ort'], $w['anmeldeschluss'] !== '' ? $w['anmeldeschluss'] : null, $w['typ'],
-            $w['mannschaft_groesse'], $w['mannschaft_wertung'], $w['familie_wertung'],
+            $w['mannschaft_groesse'], $w['mannschaft_wertung'], $w['familie_wertung'], $w['familienwertung_aktiv'],
         ];
         if ($rennen) {
             db()->prepare(
                 'UPDATE rennen SET name = ?, datum = ?, ort = ?, anmeldeschluss = ?, typ = ?,
-                        mannschaft_groesse = ?, mannschaft_wertung = ?, familie_wertung = ?
+                        mannschaft_groesse = ?, mannschaft_wertung = ?, familie_wertung = ?, familienwertung_aktiv = ?
                   WHERE id = ?'
             )->execute([...$werte, $id]);
             flash_set('ok', 'Rennen gespeichert.');
         } else {
             db()->prepare(
-                'INSERT INTO rennen (name, datum, ort, anmeldeschluss, typ, mannschaft_groesse, mannschaft_wertung, familie_wertung)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+                'INSERT INTO rennen (name, datum, ort, anmeldeschluss, typ, mannschaft_groesse, mannschaft_wertung, familie_wertung, familienwertung_aktiv)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
             )->execute($werte);
             $id = (int) db()->lastInsertId();
             klassen_aus_vorlage($id);
@@ -136,6 +137,7 @@ admin_kopf($rennen ? 'Rennen bearbeiten' : 'Neues Rennen', $user, 'rennen');
     </label>
     <label class="feld">Fahrer pro Mannschaft<input class="eingabe" type="number" min="2" max="10" name="mannschaft_groesse" value="<?= (int) $w['mannschaft_groesse'] ?>"><span class="klein">nur bei Mannschafts- und kombinierten Rennen</span></label>
     <label class="feld">Davon gewertet (beste Zeiten)<input class="eingabe" type="number" min="1" max="10" name="mannschaft_wertung" value="<?= (int) $w['mannschaft_wertung'] ?>"></label>
+    <label class="haekchen" style="align-self:end;min-height:44px;align-items:center"><input type="checkbox" name="familienwertung_aktiv" value="1"<?= (int) $w['familienwertung_aktiv'] === 1 ? ' checked' : '' ?>> Familienwertung bei diesem Rennen</label>
     <label class="feld">Familienwertung: gewertete Zeiten<input class="eingabe" type="number" min="1" max="10" name="familie_wertung" value="<?= (int) $w['familie_wertung'] ?>"></label>
   </div>
   <div class="knoepfe" style="margin-top:18px">

@@ -30,3 +30,6 @@ INSERT INTO rennen_klasse (rennen_id, name, jahrgang_von, jahrgang_bis)
 SELECT r.id, v.name, v.jahrgang_von, v.jahrgang_bis
   FROM rennen r CROSS JOIN klasse_vorlage v
  WHERE NOT EXISTS (SELECT 1 FROM rennen_klasse rk WHERE rk.rennen_id = r.id);
+
+-- Firmen-Teamcup ohne Familienwertung
+UPDATE rennen SET familienwertung_aktiv = 0 WHERE id = 3;

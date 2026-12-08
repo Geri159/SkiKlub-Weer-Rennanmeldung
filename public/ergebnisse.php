@@ -21,7 +21,9 @@ $tabs = ['einzel' => 'Einzelwertung'];
 if ($rennen['typ'] !== 'einzel') {
     $tabs['team'] = 'Mannschaftswertung';
 }
-$tabs['fam'] = 'Familienwertung';
+if (mit_familienwertung($rennen)) {
+    $tabs['fam'] = 'Familienwertung';
+}
 $tab = (string) ($_GET['tab'] ?? 'einzel');
 if (!isset($tabs[$tab])) {
     $tab = 'einzel';

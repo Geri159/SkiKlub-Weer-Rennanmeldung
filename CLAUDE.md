@@ -34,7 +34,7 @@ Er arbeitet am **Windows-Laptop (PowerShell)** und auf der Test-VM per `ssh test
 | `src/layout.php`, `src/admin_layout.php` | Seitenrahmen; `post_button()` mit CSRF, Rückfrage, optional Icon |
 | `sql/schema.sql` | Neuaufbau – **löscht alle Tabellen**, nur für leere Datenbank |
 | `sql/testdaten.sql` | Erfundene Testdaten, nie beim Hoster |
-| `sql/migration_NNN_*.sql` | Änderungen für bestehende Datenbanken (001: Klassentabellen) |
+| `sql/migration_NNN_*.sql` | Änderungen für bestehende Datenbanken (001: Klassentabellen, 002: Familienwertung schaltbar) |
 | `tools/create_admin.php` | Admin anlegen (CLI) |
 | `tools/update-rennanmeldung.ps1` | Update der Test-VM: pull, Tests, scp, Rechte (`-Composer`, `-OhnePull`) |
 | `tests/run.php` | Automatische Tests der Fachlogik: `php tests/run.php` |
@@ -54,7 +54,9 @@ Datenbank: `rennen`, `mannschaft`, `teilnehmer`, `benutzer`, `login_fehlversuch`
 - **Rennart** je Rennen: `einzel`, `team`, `kombi`; das Anmeldeformular zeigt nur Passendes.
 - **Mannschaft**: zuerst Mannschaft (Name eindeutig je Rennen, Ansprechperson), darunter genau
   `mannschaft_groesse` Fahrer (2–10, alle Pflicht). Wertung: Summe der `mannschaft_wertung` besten Zeiten.
-- **Familie**: Häkchen je Person + Familienname (leer → „Familie <Nachname>“); Wertung: Summe der `familie_wertung` besten Zeiten.
+- **Familie**: je Rennen ein-/ausschaltbar (`rennen.familienwertung_aktiv`, Helfer `mit_familienwertung()`); wenn aktiv:
+  Häkchen je Person + Familienname (leer → „Familie <Nachname>“); Wertung: Summe der `familie_wertung` besten Zeiten.
+  Wenn aus: keine Familienfelder im Formular, kein Reiter/Excel-Blatt; vorhandene Familiendaten bleiben gespeichert.
 - Weniger Zeiten als gefordert → „nicht gewertet“. DNF/DNS/DSQ zählen nicht. Gleiche Zeit = gleicher Rang.
 - **Klassen nach Jahrgangstabelle** (Jahrgang von–bis → Klasse), nicht nach Alter. Der Verein pflegt eine **Vorlage**
   (Verwaltung → Klassen, mit „Alle Jahrgänge + 1“ für die neue Saison); jedes Rennen bekommt beim Anlegen eine **Kopie**

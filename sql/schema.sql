@@ -24,6 +24,7 @@ CREATE TABLE rennen (
     mannschaft_groesse          TINYINT UNSIGNED  NOT NULL DEFAULT 4,
     mannschaft_wertung          TINYINT UNSIGNED  NOT NULL DEFAULT 3,
     familie_wertung             TINYINT UNSIGNED  NOT NULL DEFAULT 2,
+    familienwertung_aktiv       TINYINT(1)        NOT NULL DEFAULT 1,
     ergebnisse_veroeffentlicht  TINYINT(1)        NOT NULL DEFAULT 0,
     erstellt_am                 DATETIME          NOT NULL DEFAULT CURRENT_TIMESTAMP,
     geaendert_am                DATETIME          NULL ON UPDATE CURRENT_TIMESTAMP,

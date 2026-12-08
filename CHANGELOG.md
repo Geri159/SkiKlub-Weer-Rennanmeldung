@@ -5,6 +5,8 @@ Versionsnummern nach dem Schema Haupt.Neben.Korrektur.
 
 ## [Unveröffentlicht]
 ### Neu
+- Familienwertung je Rennen ein- und ausschaltbar (Rennen bearbeiten); ohne Familienwertung keine Familienfelder im Formular, kein Reiter, kein Excel-Blatt
+- `sql/migration_002_familienwertung.sql`
 - Klassen nach Jahrgangstabelle: Vorlage in der Verwaltung (Klassen), Kopie je Rennen, „Alle Jahrgänge ±1“, Prüfung auf Überschneidungen und Lücken, Hinweis bei Personen ohne Klasse
 - `sql/migration_001_klassen.sql` für bestehende Datenbanken
 - `CLAUDE.md` mit Projektwissen (Technik, Regeln, Umgebungen, Arbeitsweise, offene Punkte)

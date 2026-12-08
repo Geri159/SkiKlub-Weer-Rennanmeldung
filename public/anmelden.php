@@ -32,6 +32,7 @@ if (!in_array($art, $erlaubt, true)) {
 }
 
 $groesse = (int) $rennen['mannschaft_groesse'];
+$familie = mit_familienwertung($rennen);   // Familienwertung bei diesem Rennen?
 $jahrMin = 1920;
 $jahrMax = (int) date('Y');
 $fehler = [];          // Meldungen für den Kasten oben
@@ -44,7 +45,7 @@ $werte = [];           // Formularwerte für die erneute Anzeige
  * Prüft die Daten einer Person. $prefix kennzeichnet die Felder (z. B. "p1_").
  * @return array<string, mixed> bereinigte Werte
  */
-function person_pruefen(array $q, string $prefix, string $label, bool $emailPflicht, array &$fehler, array &$markiert, int $jahrMin, int $jahrMax): array
+function person_pruefen(array $q, string $prefix, string $label, bool $emailPflicht, array &$fehler, array &$markiert, int $jahrMin, int $jahrMax, bool $familie = true): array
 {
     $p = [
         'vorname'         => feld($q, $prefix . 'vorname'),
@@ -52,7 +53,7 @@ function person_pruefen(array $q, string $prefix, string $label, bool $emailPfli
         'geburtsjahr'     => feld($q, $prefix . 'geburtsjahr', 4),
         'kategorie'       => feld($q, $prefix . 'kategorie', 1),
         'email'           => mb_strtolower(feld($q, $prefix . 'email', 190)),
-        'familienwertung' => !empty($q[$prefix . 'familienwertung']),
+        'familienwertung' => $familie && !empty($q[$prefix . 'familienwertung']),
         'familie'         => feld($q, $prefix . 'familie'),
     ];
 
@@ -128,7 +129,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && anmeldung_offen($rennen)) {
     }
 
     if ($art === 'einzel') {
-        $p = person_pruefen($_POST, '', 'Angaben', true, $fehler, $markiert, $jahrMin, $jahrMax);
+        $p = person_pruefen($_POST, '', 'Angaben', true, $fehler, $markiert, $jahrMin, $jahrMax, $familie);
         if (!$fehler && schon_angemeldet($rennenId, $p)) {
             $fehler[] = sprintf('%s %s (Jahrgang %s) ist für dieses Rennen bereits angemeldet.', $p['vorname'], $p['nachname'], $p['geburtsjahr']);
         }
@@ -180,7 +181,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && anmeldung_offen($rennen)) {
 
         $personen = [];
         for ($i = 1; $i <= $groesse; $i++) {
-            $personen[$i] = person_pruefen($_POST, "p{$i}_", "Person $i", false, $fehler, $markiert, $jahrMin, $jahrMax);
+            $personen[$i] = person_pruefen($_POST, "p{$i}_", "Person $i", false, $fehler, $markiert, $jahrMin, $jahrMax, $familie);
         }
 
         // Doppelte Personen innerhalb der Mannschaft oder schon beim Rennen angemeldet
@@ -279,7 +280,7 @@ function k(array $markiert, string $name): string
 }
 
 /** Gibt die Felder einer Person aus. */
-function person_felder(array $werte, array $markiert, string $prefix, bool $emailPflicht, string $emailHinweis, int $jahrMin, int $jahrMax): void
+function person_felder(array $werte, array $markiert, string $prefix, bool $emailPflicht, string $emailHinweis, int $jahrMin, int $jahrMax, bool $familie = true): void
 {
     $kat = $werte[$prefix . 'kategorie'] ?? '';
     $fam = !empty($werte[$prefix . 'familienwertung']);
@@ -297,12 +298,14 @@ function person_felder(array $werte, array $markiert, string $prefix, bool $emai
       </label>
       <label class="feld">E-Mail<?= $emailPflicht ? ' *' : '' ?><input class="<?= k($markiert, $prefix . 'email') ?>" type="email" name="<?= $prefix ?>email" value="<?= w($werte, $prefix . 'email') ?>" maxlength="190" autocomplete="email" placeholder="<?= e($emailHinweis) ?>"<?= $emailPflicht ? ' required' : '' ?>></label>
     </div>
+    <?php if ($familie): ?>
     <div class="felder" style="margin-top:12px">
       <label class="haekchen"><input type="checkbox" name="<?= $prefix ?>familienwertung" value="1"<?= $fam ? ' checked' : '' ?>> Familienwertung</label>
       <label class="feld">Familie (Gruppenname, bei Familienwertung)
         <input class="eingabe" name="<?= $prefix ?>familie" value="<?= w($werte, $prefix . 'familie') ?>" maxlength="100" placeholder="leer = „Familie &lt;Nachname&gt;“">
       </label>
     </div>
+    <?php endif; ?>
     <?php
 }
 
@@ -341,7 +344,7 @@ seite_kopf('Anmeldung ' . $rennen['name']);
 
 <?php if ($art === 'einzel'): ?>
   <div class="box">
-    <?php person_felder($werte, $markiert, '', true, '', $jahrMin, $jahrMax); ?>
+    <?php person_felder($werte, $markiert, '', true, '', $jahrMin, $jahrMax, $familie); ?>
   </div>
 <?php else: ?>
   <div class="box">
@@ -355,7 +358,7 @@ seite_kopf('Anmeldung ' . $rennen['name']);
   <?php for ($i = 1; $i <= $groesse; $i++): ?>
   <div class="box">
     <div class="person-kopf"><strong>Person <?= $i ?></strong></div>
-    <?php person_felder($werte, $markiert, "p{$i}_", false, 'leer = Ansprechperson', $jahrMin, $jahrMax); ?>
+    <?php person_felder($werte, $markiert, "p{$i}_", false, 'leer = Ansprechperson', $jahrMin, $jahrMax, $familie); ?>
   </div>
   <?php endfor; ?>
 <?php endif; ?>

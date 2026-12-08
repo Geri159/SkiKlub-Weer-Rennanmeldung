@@ -67,7 +67,9 @@ $tabs = ['tn' => 'Teilnehmer'];
 if ($rennen && $rennen['typ'] !== 'einzel') {
     $tabs['team'] = 'Mannschaftswertung';
 }
-$tabs['fam'] = 'Familienwertung';
+if ($rennen && mit_familienwertung($rennen)) {
+    $tabs['fam'] = 'Familienwertung';
+}
 $tab = (string) ($_GET['tab'] ?? 'tn');
 if (!isset($tabs[$tab])) {
     $tab = 'tn';
@@ -113,6 +115,7 @@ admin_kopf('Rennen', $user, 'rennen');
       <div class="hinweis">
         <?= e(datum_format($rennen['datum'])) ?> · <?= e($rennen['ort']) ?> · <?= e(RENNART_TEXT[$rennen['typ']] ?? '') ?>
         <?php if ($rennen['typ'] !== 'einzel'): ?>(<?= (int) $rennen['mannschaft_groesse'] ?> Fahrer, <?= (int) $rennen['mannschaft_wertung'] ?> gewertet)<?php endif; ?>
+        · <?= mit_familienwertung($rennen) ? 'mit Familienwertung' : 'ohne Familienwertung' ?>
         · Anmeldeschluss <?= e(datum_format($rennen['anmeldeschluss'] ?: $rennen['datum'])) ?>
       </div>
       <div class="hinweis"><?= count($teilnehmer) ?> Teilnehmer:innen · <?= $mitZeit ?> mit Zeit</div>
@@ -171,7 +174,7 @@ admin_kopf('Rennen', $user, 'rennen');
             <th data-typ="text">Kat.</th>
             <th data-typ="text">Klasse</th>
             <th data-typ="text">Mannschaft</th>
-            <th data-typ="text">Familie</th>
+            <?php if (mit_familienwertung($rennen)): ?><th data-typ="text">Familie</th><?php endif; ?>
             <th data-typ="zahl" class="zahl">Zeit</th>
             <?php if ($admin): ?><th class="ohne-sort"><span class="sr-only">Aktion</span></th><?php endif; ?>
           </tr></thead>
@@ -189,7 +192,7 @@ admin_kopf('Rennen', $user, 'rennen');
               <td><?= e($t['kategorie']) ?></td>
               <td><?= e($t['klasse']) ?></td>
               <td><?= e($t['mannschaft'] ?? '') ?></td>
-              <td><?= (int) $t['familienwertung'] === 1 ? e($t['familie'] ?: 'Familie ' . $t['nachname']) : '' ?></td>
+              <?php if (mit_familienwertung($rennen)): ?><td><?= (int) $t['familienwertung'] === 1 ? e($t['familie'] ?: 'Familie ' . $t['nachname']) : '' ?></td><?php endif; ?>
               <td class="zahl" data-sort="<?= $sortZeit ?>"><?= hat_zeit($t) || ($t['status'] ?? null) ? e(zeit_oder_status($t)) : '<span class="grau">–</span>' ?></td>
               <?php if ($admin): ?>
               <td class="aktion"><?= post_button('index.php', ['aktion' => 'teilnehmer_loeschen', 'rennen' => $rennen['id'], 'id' => $t['id'], 'tab' => 'tn'],

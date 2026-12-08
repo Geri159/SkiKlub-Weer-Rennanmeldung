@@ -418,6 +418,12 @@ function anmeldung_offen(array $rennen): bool
     return date('Y-m-d') <= $schluss;
 }
 
+/** Hat das Rennen eine Familienwertung? */
+function mit_familienwertung(array $rennen): bool
+{
+    return (int) ($rennen['familienwertung_aktiv'] ?? 1) === 1;
+}
+
 /** Rennen laden oder null. */
 function rennen_laden(int $id): ?array
 {
