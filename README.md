@@ -12,7 +12,7 @@ veröffentlicht Einzel-, Mannschafts- und Familienwertung. Eingebunden in die Si
 
 ## Aufbau
 - **Sprache / Framework:** PHP ohne Framework, HTML/CSS ohne JavaScript-Bibliothek
-- **Läuft auf:** Webhosting mit Apache, PHP 8.1 bis 8.4, MySQL 8.0/8.4 (Verein: PHP 8.1, MySQL 8.4; Test-VM: PHP 8.3, MySQL 8.0)
+- **Läuft auf:** Webhosting mit Apache, PHP 8.1 bis 8.4, MySQL 5.7/8.0 (Verein: PHP 8.3, MySQL 5.7; Test-VM: PHP 8.3, MySQL 8.0)
 - **Abhängigkeiten:** [PhpSpreadsheet](https://github.com/PHPOffice/PhpSpreadsheet) über Composer (auf PHP 8.1 festgelegt)
 - **Schnittstellen:** MySQL-Datenbank (`sql/schema.sql`), Excel-Dateien (.xlsx) für Export und Zeit-Import, Bestätigungsmails
 

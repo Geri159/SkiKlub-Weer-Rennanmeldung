@@ -4,6 +4,9 @@ Neueste Version oben. Format: [Keep a Changelog](https://keepachangelog.com/de/1
 Versionsnummern nach dem Schema Haupt.Neben.Korrektur.
 
 ## [Unveröffentlicht]
+### Geändert
+- Hoster: Datenbank auf MySQL 5.7 (PHP beim Hoster kann `caching_sha2_password` von MySQL 8 nicht), PHP 8.3 per Verzeichnis-Einstellung; Doku und CLAUDE.md angepasst
+
 ### Neu
 - Vereinslogo als Vektorgrafik (`public/assets/bilder/logo.svg`, aus dem JPG nachgezeichnet) im Kopf der öffentlichen Seiten und der Verwaltung; Favicon und Apple-Touch-Icon; Schalter `app.kopf_logo`
 - Öffentliche Startliste je Rennen (`startliste.php`), Button „Startliste“ auf der Rennkarte ab der ersten Anmeldung; gruppiert nach Klasse und Kategorie, Reiter „Mannschaften“
