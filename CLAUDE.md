@@ -7,6 +7,7 @@ Er arbeitet am **Windows-Laptop (PowerShell)** und auf der Test-VM per `ssh test
 - Online-Anmeldung für Skirennen des **Skiklub Weer** (Homepage https://www.skweer.at, gebaut mit **Siquando**).
 - **Kundenauftrag** (über GMS). Der Entwickler richtet ein und übergibt; die Verwaltung macht der Verein selbst im Browser.
   Er greift nur bei Fehlern ein (Korrekturen). Alles muss ohne Datenbank-Werkzeug bedienbar sein.
+- Claude-Projekt: **GMS_Rennanmeldung_SK_Weer** (Projektwissen: diese Datei + `Projektstand Rennanmeldung.md`).
 - Klickbares Mockup (Stand der Abstimmung): https://claude.ai/artifact/RrjccddDKx9bYduqAHDzFr
 
 ## Technik und harte Grenzen
