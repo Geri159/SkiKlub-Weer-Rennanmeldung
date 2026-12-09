@@ -7,6 +7,7 @@ declare(strict_types=1);
 function admin_kopf(string $titel, ?array $user, string $aktiv = ''): void
 {
     $verein = (string) cfg('app.vereinsname', '');
+    $home = (string) cfg('app.homepage_url', 'https://www.skweer.at/');
     ?>
 <!doctype html>
 <html lang="de">
@@ -24,12 +25,19 @@ function admin_kopf(string $titel, ?array $user, string $aktiv = ''): void
 <header class="admin-kopf">
   <div class="admin-kopf-innen">
    <div class="admin-marke">
+    <?php if ($home !== ''): ?>
+    <a class="logo-link" href="<?= e($home) ?>" target="_top" title="Zur Homepage des <?= e($verein) ?>">
+      <img class="admin-logo" src="../assets/bilder/logo.svg" alt="Logo <?= e($verein) ?> – zur Homepage" width="44" height="53">
+    </a>
+    <?php else: ?>
     <img class="admin-logo" src="../assets/bilder/logo.svg" alt="Logo <?= e($verein) ?>" width="44" height="53">
+    <?php endif; ?>
     <div class="admin-titel">
       <span class="verein"><?= e(mb_strtoupper($verein)) ?></span>
       <span class="bereich">Verwaltung Rennanmeldung</span>
     </div>
    </div>
+    <a class="btn btn-ausgang" href="../" target="_top">← Zur Anmeldeseite</a>
     <?php if ($user): ?>
     <nav class="admin-nav" aria-label="Verwaltung">
       <a class="<?= $aktiv === 'rennen' ? 'btn' : 'btn2' ?>" href="index.php">Rennen</a>
