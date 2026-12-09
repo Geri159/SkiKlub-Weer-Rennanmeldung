@@ -17,6 +17,7 @@ Versionsnummern nach dem Schema Haupt.Neben.Korrektur.
 - Tests für Anmeldestart/-schluss, Startzeit und Prüfung der Personendaten
 ### Geändert
 - Prüfung der Personendaten von `anmelden.php` nach `src/anmeldung.php` verschoben (gemeinsam mit der Verwaltung)
+- Verwaltung „Rennen bearbeiten“: Formular in zwei Blöcke geteilt – links Renndetails, rechts Termine (Anmeldestart und -schluss, Datum und Uhrzeit nebeneinander); unter 960 px untereinander
 ### Geändert
 - Verwaltung: gut sichtbarer Button „← Zur Anmeldeseite“ im Kopf (auch auf der Login-Seite), um die Verwaltung zu verlassen
 - Logo verlinkt auf die Vereins-Homepage (`app.homepage_url`, ohne Eintrag https://www.skweer.at/), jetzt auch in der Verwaltung; öffnet mit `target="_top"` (iframe-tauglich)

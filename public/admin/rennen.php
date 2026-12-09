@@ -169,26 +169,46 @@ admin_kopf($rennen ? 'Rennen bearbeiten' : 'Neues Rennen', $user, 'rennen');
 <form method="post" action="rennen.php" class="box">
   <?= csrf_field() ?>
   <input type="hidden" name="id" value="<?= $id ?>">
-  <div class="felder">
-    <label class="feld">Bezeichnung *<input class="eingabe" name="name" value="<?= e($w['name']) ?>" maxlength="150" required></label>
-    <label class="feld">Renndatum *<input class="eingabe" type="date" name="datum" value="<?= e($w['datum']) ?>" required></label>
-    <label class="feld">Startzeit<input class="eingabe" type="time" name="startzeit" value="<?= e($w['startzeit']) ?>" placeholder="10:00"><span class="klein">wird auf der Anmeldeseite angezeigt</span></label>
-    <label class="feld">Ort / Piste<input class="eingabe" name="ort" value="<?= e($w['ort']) ?>" maxlength="150"></label>
-    <label class="feld">Anmeldestart (Datum)<input class="eingabe" type="date" name="anfang_datum" value="<?= e($w['anfang_datum']) ?>"><span class="klein">leer = Anmeldung sofort offen</span></label>
-    <label class="feld">Anmeldestart (Uhrzeit)<input class="eingabe" type="time" name="anfang_zeit" value="<?= e($w['anfang_zeit']) ?>" placeholder="08:00"><span class="klein">leer = 00:00 Uhr; vorher ist keine Anmeldung möglich</span></label>
-    <label class="feld">Anmeldeschluss (Datum)<input class="eingabe" type="date" name="schluss_datum" value="<?= e($w['schluss_datum']) ?>"><span class="klein">leer = bis zum Rennbeginn</span></label>
-    <label class="feld">Anmeldeschluss (Uhrzeit)<input class="eingabe" type="time" name="schluss_zeit" value="<?= e($w['schluss_zeit']) ?>" placeholder="18:00"><span class="klein">leer = 23:59 Uhr; danach ist keine Anmeldung mehr möglich</span></label>
-    <label class="feld">Rennart *
-      <select class="eingabe" name="typ">
-        <?php foreach (RENNART_TEXT as $k => $t): ?>
-          <option value="<?= $k ?>"<?= $w['typ'] === $k ? ' selected' : '' ?>><?= e($t) ?></option>
-        <?php endforeach; ?>
-      </select>
-    </label>
-    <label class="feld">Fahrer pro Mannschaft<input class="eingabe" type="number" min="2" max="10" name="mannschaft_groesse" value="<?= (int) $w['mannschaft_groesse'] ?>"><span class="klein">nur bei Mannschafts- und kombinierten Rennen</span></label>
-    <label class="feld">Davon gewertet (beste Zeiten)<input class="eingabe" type="number" min="1" max="10" name="mannschaft_wertung" value="<?= (int) $w['mannschaft_wertung'] ?>"></label>
-    <label class="haekchen" style="align-self:end;min-height:44px;align-items:center"><input type="checkbox" name="familienwertung_aktiv" value="1"<?= (int) $w['familienwertung_aktiv'] === 1 ? ' checked' : '' ?>> Familienwertung bei diesem Rennen</label>
-    <label class="feld">Familienwertung: gewertete Zeiten<input class="eingabe" type="number" min="1" max="10" name="familie_wertung" value="<?= (int) $w['familie_wertung'] ?>"></label>
+  <div class="renn-bloecke">
+    <fieldset class="block">
+      <legend class="schritt">Renndetails</legend>
+      <div class="felder zwei">
+        <label class="feld ganz">Bezeichnung *<input class="eingabe" name="name" value="<?= e($w['name']) ?>" maxlength="150" required></label>
+        <label class="feld">Renndatum *<input class="eingabe" type="date" name="datum" value="<?= e($w['datum']) ?>" required></label>
+        <label class="feld">Startzeit<input class="eingabe" type="time" name="startzeit" value="<?= e($w['startzeit']) ?>" placeholder="10:00"><span class="klein">wird auf der Anmeldeseite angezeigt</span></label>
+        <label class="feld ganz">Ort / Piste<input class="eingabe" name="ort" value="<?= e($w['ort']) ?>" maxlength="150"></label>
+        <label class="feld ganz">Rennart *
+          <select class="eingabe" name="typ">
+            <?php foreach (RENNART_TEXT as $k => $t): ?>
+              <option value="<?= $k ?>"<?= $w['typ'] === $k ? ' selected' : '' ?>><?= e($t) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </label>
+        <label class="feld">Fahrer pro Mannschaft<input class="eingabe" type="number" min="2" max="10" name="mannschaft_groesse" value="<?= (int) $w['mannschaft_groesse'] ?>"><span class="klein">nur bei Mannschafts- und kombinierten Rennen</span></label>
+        <label class="feld">Davon gewertet (beste Zeiten)<input class="eingabe" type="number" min="1" max="10" name="mannschaft_wertung" value="<?= (int) $w['mannschaft_wertung'] ?>"></label>
+        <label class="haekchen" style="align-self:end;min-height:44px;align-items:center"><input type="checkbox" name="familienwertung_aktiv" value="1"<?= (int) $w['familienwertung_aktiv'] === 1 ? ' checked' : '' ?>> Familienwertung bei diesem Rennen</label>
+        <label class="feld">Familienwertung: gewertete Zeiten<input class="eingabe" type="number" min="1" max="10" name="familie_wertung" value="<?= (int) $w['familie_wertung'] ?>"></label>
+      </div>
+    </fieldset>
+    <fieldset class="block">
+      <legend class="schritt">Termine der Online-Anmeldung</legend>
+      <div class="termin">
+        <strong class="termin-titel">Anmeldestart</strong>
+        <div class="felder zwei">
+          <label class="feld">Datum<input class="eingabe" type="date" name="anfang_datum" value="<?= e($w['anfang_datum']) ?>" aria-label="Anmeldestart Datum"></label>
+          <label class="feld">Uhrzeit<input class="eingabe" type="time" name="anfang_zeit" value="<?= e($w['anfang_zeit']) ?>" placeholder="08:00" aria-label="Anmeldestart Uhrzeit"></label>
+        </div>
+        <span class="klein">Leer = Anmeldung sofort offen. Ohne Uhrzeit ab 00:00 Uhr.</span>
+      </div>
+      <div class="termin">
+        <strong class="termin-titel">Anmeldeschluss</strong>
+        <div class="felder zwei">
+          <label class="feld">Datum<input class="eingabe" type="date" name="schluss_datum" value="<?= e($w['schluss_datum']) ?>" aria-label="Anmeldeschluss Datum"></label>
+          <label class="feld">Uhrzeit<input class="eingabe" type="time" name="schluss_zeit" value="<?= e($w['schluss_zeit']) ?>" placeholder="18:00" aria-label="Anmeldeschluss Uhrzeit"></label>
+        </div>
+        <span class="klein">Leer = bis zum Rennbeginn. Ohne Uhrzeit bis 23:59 Uhr.</span>
+      </div>
+    </fieldset>
   </div>
   <div class="knoepfe" style="margin-top:18px">
     <button class="btn" type="submit"><?= $rennen ? 'Änderungen speichern' : 'Rennen anlegen' ?></button>
