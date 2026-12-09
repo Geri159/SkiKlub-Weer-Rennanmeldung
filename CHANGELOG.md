@@ -5,6 +5,8 @@ Versionsnummern nach dem Schema Haupt.Neben.Korrektur.
 
 ## [Unveröffentlicht]
 ### Geändert
+- Verwaltung: gut sichtbarer Button „← Zur Anmeldeseite“ im Kopf (auch auf der Login-Seite), um die Verwaltung zu verlassen
+- Logo verlinkt auf die Vereins-Homepage (`app.homepage_url`, ohne Eintrag https://www.skweer.at/), jetzt auch in der Verwaltung; öffnet mit `target="_top"` (iframe-tauglich)
 - Hoster: Datenbank auf MySQL 5.7 (PHP beim Hoster kann `caching_sha2_password` von MySQL 8 nicht), PHP 8.3 per Verzeichnis-Einstellung; Doku und CLAUDE.md angepasst
 
 ### Neu

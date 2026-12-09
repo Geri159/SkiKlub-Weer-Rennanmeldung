@@ -9,7 +9,7 @@ declare(strict_types=1);
 function seite_kopf(string $titel): void
 {
     $verein = (string) cfg('app.vereinsname', '');
-    $home = (string) cfg('app.homepage_url', '');
+    $home = (string) cfg('app.homepage_url', 'https://www.skweer.at/');
     ?>
 <!doctype html>
 <html lang="de">
@@ -25,7 +25,7 @@ function seite_kopf(string $titel): void
 <main class="seite">
 <?php if (cfg('app.kopf_logo', true)): ?>
 <div class="seiten-kopf">
-  <a class="logo-link" href="<?= e($home !== '' ? $home : 'index.php') ?>" target="_top">
+  <a class="logo-link" href="<?= e($home !== '' ? $home : 'index.php') ?>" target="_top" title="Zur Homepage des <?= e($verein) ?>">
     <img src="assets/bilder/logo.svg" alt="Logo <?= e($verein) ?>" width="60" height="72">
   </a>
   <?php if ($home !== ''): ?>
