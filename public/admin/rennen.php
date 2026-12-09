@@ -23,9 +23,17 @@ if ($rennen) {
 }
 
 $w = $rennen ?? [
-    'name' => '', 'datum' => '', 'ort' => '', 'anmeldeschluss' => '', 'typ' => 'kombi',
+    'name' => '', 'datum' => '', 'startzeit' => '', 'ort' => '', 'anmeldestart' => '', 'anmeldeschluss' => '', 'typ' => 'kombi',
     'mannschaft_groesse' => 4, 'mannschaft_wertung' => 3, 'familie_wertung' => 2, 'familienwertung_aktiv' => 1,
 ];
+// Anmeldestart und -schluss stehen in der DB als "Y-m-d H:i:s"; im Formular Datum und Uhrzeit getrennt.
+$schluss = (string) ($w['anmeldeschluss'] ?? '');
+$anfang = (string) ($w['anmeldestart'] ?? '');
+$w['startzeit'] = uhrzeit_format($w['startzeit'] ?? null);
+$w['anfang_datum'] = substr($anfang, 0, 10);
+$w['anfang_zeit'] = strlen($anfang) > 10 ? substr($anfang, 11, 5) : '';
+$w['schluss_datum'] = substr($schluss, 0, 10);
+$w['schluss_zeit'] = strlen($schluss) > 10 ? substr($schluss, 11, 5) : '';
 $fehler = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -44,8 +52,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $w = [
         'name'               => feld($_POST, 'name', 150),
         'datum'              => feld($_POST, 'datum', 10),
+        'startzeit'          => feld($_POST, 'startzeit', 5),
         'ort'                => feld($_POST, 'ort', 150),
-        'anmeldeschluss'     => feld($_POST, 'anmeldeschluss', 10),
+        'anfang_datum'       => feld($_POST, 'anfang_datum', 10),
+        'anfang_zeit'        => feld($_POST, 'anfang_zeit', 5),
+        'schluss_datum'      => feld($_POST, 'schluss_datum', 10),
+        'schluss_zeit'       => feld($_POST, 'schluss_zeit', 5),
         'typ'                => feld($_POST, 'typ', 6),
         'mannschaft_groesse' => (int) ($_POST['mannschaft_groesse'] ?? 4),
         'mannschaft_wertung' => (int) ($_POST['mannschaft_wertung'] ?? 3),
@@ -61,10 +73,43 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$istDatum($w['datum'])) {
         $fehler[] = 'Bitte ein gültiges Renndatum angeben.';
     }
-    if ($w['anmeldeschluss'] !== '' && !$istDatum($w['anmeldeschluss'])) {
+    $istZeit = fn(string $z) => (bool) preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $z);
+    if ($w['startzeit'] !== '' && !$istZeit($w['startzeit'])) {
+        $fehler[] = 'Die Startzeit bitte als Uhrzeit angeben (z. B. 10:00).';
+    }
+    if ($w['schluss_zeit'] !== '' && !$istZeit($w['schluss_zeit'])) {
+        $fehler[] = 'Die Uhrzeit des Anmeldeschlusses ist ungültig (z. B. 18:00).';
+    } elseif ($w['schluss_zeit'] !== '' && $w['schluss_datum'] === '') {
+        $fehler[] = 'Zur Uhrzeit des Anmeldeschlusses fehlt das Datum.';
+    }
+    if ($w['anfang_zeit'] !== '' && !$istZeit($w['anfang_zeit'])) {
+        $fehler[] = 'Die Uhrzeit des Anmeldestarts ist ungültig (z. B. 08:00).';
+    } elseif ($w['anfang_zeit'] !== '' && $w['anfang_datum'] === '') {
+        $fehler[] = 'Zur Uhrzeit des Anmeldestarts fehlt das Datum.';
+    }
+    $w['anmeldestart'] = '';
+    if ($w['anfang_datum'] !== '' && !$istDatum($w['anfang_datum'])) {
+        $fehler[] = 'Der Anmeldestart ist kein gültiges Datum.';
+    } elseif ($w['anfang_datum'] !== '') {
+        // ohne Uhrzeit: ab Beginn des Tages
+        $w['anmeldestart'] = $w['anfang_datum'] . ' ' . ($w['anfang_zeit'] !== '' ? $w['anfang_zeit'] : '00:00') . ':00';
+    }
+    $w['anmeldeschluss'] = '';
+    if ($w['schluss_datum'] !== '' && !$istDatum($w['schluss_datum'])) {
         $fehler[] = 'Der Anmeldeschluss ist kein gültiges Datum.';
-    } elseif ($w['anmeldeschluss'] !== '' && $istDatum($w['datum']) && $w['anmeldeschluss'] > $w['datum']) {
-        $fehler[] = 'Der Anmeldeschluss liegt nach dem Renndatum.';
+    } elseif ($w['schluss_datum'] !== '') {
+        // ohne Uhrzeit: bis Ende des Tages
+        $w['anmeldeschluss'] = $w['schluss_datum'] . ' ' . ($w['schluss_zeit'] !== '' ? $w['schluss_zeit'] : '23:59') . ':00';
+        if (!$fehler && $istDatum($w['datum'])) {
+            $start = $w['datum'] . ' ' . ($w['startzeit'] !== '' ? $w['startzeit'] . ':00' : '23:59:59');
+            if ($w['anmeldeschluss'] > $start) {
+                $fehler[] = 'Der Anmeldeschluss liegt nach dem Rennbeginn.';
+            }
+        }
+    }
+    if (!$fehler && $w['anmeldestart'] !== '' && $istDatum($w['datum'])
+        && $w['anmeldestart'] >= anmeldeschluss(['anmeldeschluss' => $w['anmeldeschluss'], 'datum' => $w['datum'], 'startzeit' => $w['startzeit']])) {
+        $fehler[] = 'Der Anmeldestart muss vor dem Anmeldeschluss liegen.';
     }
     if (!isset(RENNART_TEXT[$w['typ']])) {
         $fehler[] = 'Bitte eine Rennart wählen.';
@@ -81,20 +126,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!$fehler) {
         $werte = [
-            $w['name'], $w['datum'], $w['ort'], $w['anmeldeschluss'] !== '' ? $w['anmeldeschluss'] : null, $w['typ'],
+            $w['name'], $w['datum'], $w['startzeit'] !== '' ? $w['startzeit'] . ':00' : null, $w['ort'],
+            $w['anmeldestart'] !== '' ? $w['anmeldestart'] : null, $w['anmeldeschluss'] !== '' ? $w['anmeldeschluss'] : null, $w['typ'],
             $w['mannschaft_groesse'], $w['mannschaft_wertung'], $w['familie_wertung'], $w['familienwertung_aktiv'],
         ];
         if ($rennen) {
             db()->prepare(
-                'UPDATE rennen SET name = ?, datum = ?, ort = ?, anmeldeschluss = ?, typ = ?,
+                'UPDATE rennen SET name = ?, datum = ?, startzeit = ?, ort = ?, anmeldestart = ?, anmeldeschluss = ?, typ = ?,
                         mannschaft_groesse = ?, mannschaft_wertung = ?, familie_wertung = ?, familienwertung_aktiv = ?
                   WHERE id = ?'
             )->execute([...$werte, $id]);
             flash_set('ok', 'Rennen gespeichert.');
         } else {
             db()->prepare(
-                'INSERT INTO rennen (name, datum, ort, anmeldeschluss, typ, mannschaft_groesse, mannschaft_wertung, familie_wertung, familienwertung_aktiv)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                'INSERT INTO rennen (name, datum, startzeit, ort, anmeldestart, anmeldeschluss, typ, mannschaft_groesse, mannschaft_wertung, familie_wertung, familienwertung_aktiv)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
             )->execute($werte);
             $id = (int) db()->lastInsertId();
             klassen_aus_vorlage($id);
@@ -126,8 +172,12 @@ admin_kopf($rennen ? 'Rennen bearbeiten' : 'Neues Rennen', $user, 'rennen');
   <div class="felder">
     <label class="feld">Bezeichnung *<input class="eingabe" name="name" value="<?= e($w['name']) ?>" maxlength="150" required></label>
     <label class="feld">Renndatum *<input class="eingabe" type="date" name="datum" value="<?= e($w['datum']) ?>" required></label>
+    <label class="feld">Startzeit<input class="eingabe" type="time" name="startzeit" value="<?= e($w['startzeit']) ?>" placeholder="10:00"><span class="klein">wird auf der Anmeldeseite angezeigt</span></label>
     <label class="feld">Ort / Piste<input class="eingabe" name="ort" value="<?= e($w['ort']) ?>" maxlength="150"></label>
-    <label class="feld">Anmeldeschluss<input class="eingabe" type="date" name="anmeldeschluss" value="<?= e($w['anmeldeschluss'] ?? '') ?>"><span class="klein">leer = bis zum Renntag</span></label>
+    <label class="feld">Anmeldestart (Datum)<input class="eingabe" type="date" name="anfang_datum" value="<?= e($w['anfang_datum']) ?>"><span class="klein">leer = Anmeldung sofort offen</span></label>
+    <label class="feld">Anmeldestart (Uhrzeit)<input class="eingabe" type="time" name="anfang_zeit" value="<?= e($w['anfang_zeit']) ?>" placeholder="08:00"><span class="klein">leer = 00:00 Uhr; vorher ist keine Anmeldung möglich</span></label>
+    <label class="feld">Anmeldeschluss (Datum)<input class="eingabe" type="date" name="schluss_datum" value="<?= e($w['schluss_datum']) ?>"><span class="klein">leer = bis zum Rennbeginn</span></label>
+    <label class="feld">Anmeldeschluss (Uhrzeit)<input class="eingabe" type="time" name="schluss_zeit" value="<?= e($w['schluss_zeit']) ?>" placeholder="18:00"><span class="klein">leer = 23:59 Uhr; danach ist keine Anmeldung mehr möglich</span></label>
     <label class="feld">Rennart *
       <select class="eingabe" name="typ">
         <?php foreach (RENNART_TEXT as $k => $t): ?>

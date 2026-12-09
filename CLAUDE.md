@@ -29,17 +29,18 @@ Er arbeitet am **Windows-Laptop (PowerShell)** und auf der Test-VM per `ssh test
 | Pfad | Inhalt |
 |---|---|
 | `public/` | DocumentRoot. `index.php` (Rennübersicht), `anmelden.php`, `danke.php`, `startliste.php`, `ergebnisse.php`, `status.php` (nur bei debug) |
-| `public/admin/` | Verwaltung: `login`, `logout`, `index` (Rennen/Teilnehmer/Wertungen), `rennen` (anlegen/bearbeiten/löschen), `benutzer`, `passwort`, `klassen` (Vorlage bzw. `?rennen=ID`), `export`, `import`, `sicherung` |
+| `public/admin/` | Verwaltung: `login`, `logout`, `index` (Rennen/Teilnehmer/Wertungen), `rennen` (anlegen/bearbeiten/löschen), `anmeldung` (Person/Mannschaft korrigieren), `benutzer`, `passwort`, `klassen` (Vorlage bzw. `?rennen=ID`), `export`, `import`, `sicherung` |
 | `public/app_root.php` | Pfad zum App-Ordner (beim Hoster anpassbar, wenn `src/` außerhalb des Web-Ordners liegt) |
 | `src/bootstrap.php` | Config laden, `cfg()`, Fehleranzeige, Autoload, Sicherheits-Header, lädt alle Module |
 | `src/helpers.php` | `db()` (PDO), `e()`, Session, CSRF, Login/Rollen, Mail (`log`/`send`), Log, Flash, Klassen (`klasse()`, `klassen_des_rennens()`, `klasse_aus_tabelle()`, `klassen_pruefen()`, `klassen_luecken()`, `klassen_aus_vorlage()`), `feld()`, `zeit_parse()`, `zeit_text()` |
+| `src/anmeldung.php` | `person_pruefen()`, `schon_angemeldet()` – gemeinsam für Anmeldeformular und Verwaltung |
 | `src/wertung.php` | `teilnehmer_liste()`, `einzelwertung()`, `gruppenwertung()`, `mannschaftswertung()`, `familienwertung()` |
 | `src/zeitimport.php` | `import_pruefen()` – Prüfung der Excel-Zeilen, ohne PhpSpreadsheet (testbar) |
 | `src/excel.php` | `excel_zeile/kopf/blatt/senden()` – Text immer als Text (kein Formel-Einschleusen) |
 | `src/layout.php`, `src/admin_layout.php` | Seitenrahmen; `post_button()` mit CSRF, Rückfrage, optional Icon |
 | `sql/schema.sql` | Neuaufbau – **löscht alle Tabellen**, nur für leere Datenbank |
 | `sql/testdaten.sql` | Erfundene Testdaten, nie beim Hoster |
-| `sql/migration_NNN_*.sql` | Änderungen für bestehende Datenbanken (001: Klassentabellen, 002: Familienwertung schaltbar, 003: Nenngeld) |
+| `sql/migration_NNN_*.sql` | Änderungen für bestehende Datenbanken (001: Klassentabellen, 002: Familienwertung schaltbar, 003: Nenngeld, 004: Startzeit, Anmeldestart/-schluss mit Uhrzeit) |
 | `tools/create_admin.php` | Admin anlegen (CLI) |
 | `tools/update-rennanmeldung.ps1` | Update der Test-VM: pull, Tests, scp, Rechte (`-Composer`, `-OhnePull`) |
 | `tests/run.php` | Automatische Tests der Fachlogik: `php tests/run.php` |
@@ -70,6 +71,11 @@ Datenbank: `rennen`, `mannschaft`, `teilnehmer`, `benutzer`, `login_fehlversuch`
   Reihenfolge: jüngste Klasse zuerst. **Kategorie (m/w) und Klasse bleiben getrennte Spalten.**
 - **Einwilligung** zur Veröffentlichung in Start- und Ergebnisliste ist Pflicht; öffentlich nur Name, Jahrgang, Kategorie, Klasse,
   Mannschaft (Startliste) bzw. zusätzlich Zeit (Ergebnisse) – nie E-Mail, nie Nenngeld.
+- **Startzeit** je Rennen (`rennen.startzeit`, optional). **Anmeldestart** und **Anmeldeschluss** je Rennen mit Datum und Uhrzeit
+  (`anmeldestart`/`anmeldeschluss` DATETIME, Ortszeit `app.timezone`); leer = sofort offen bzw. bis Rennbeginn (Datum + Startzeit,
+  ohne Startzeit 23:59:59). Helfer `anmeldung_status()` ('bald'/'offen'/'zu'), `anmeldeschluss()`; außerhalb wird serverseitig nichts gespeichert.
+- **Korrekturen** an Anmeldungen nur durch Administratoren (`admin/anmeldung.php`), auch nach Anmeldeschluss; Zeit, Nenngeld und
+  Mannschafts-Zuordnung bleiben dort unverändert.
 - **Startliste** öffentlich, automatisch ab der ersten Anmeldung (Button auf der Rennkarte), ohne Freigabe.
 - **Nenngeld**: in der Verwaltung abhaken (Administratoren und Auswerter), Einzel je Person (`teilnehmer.bezahlt_am`),
   Mannschaft je Mannschaft (`mannschaft.bezahlt_am`, gilt für alle Mitglieder); Helfer `nenngeld_bezahlt()`. Nie öffentlich.

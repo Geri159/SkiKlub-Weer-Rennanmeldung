@@ -11,7 +11,9 @@
 5. Bestätigungsmail an die angegebene Adresse.
 6. Ab der ersten Anmeldung zeigt die Rennkarte den Button **„Startliste“**: alle Angemeldeten nach Klasse und Kategorie, bei Mannschaftsrennen zusätzlich die Mannschaften. Ohne E-Mail und Nenngeld.
 
-Nach dem Anmeldeschluss ist keine Anmeldung mehr möglich. Doppelte Personen und vergebene Mannschaftsnamen werden abgelehnt.
+Die Online-Anmeldung ist nur zwischen **Anmeldestart** und **Anmeldeschluss** (je Datum und Uhrzeit, Ortszeit Wien) offen;
+vorher und danach speichert der Server nichts, auch wenn ein Formular noch offen ist. Ohne Anmeldestart ist sie sofort offen,
+ohne Anmeldeschluss bis zum Rennbeginn (Datum + Startzeit). Doppelte Personen und vergebene Mannschaftsnamen werden abgelehnt.
 
 ## Verwaltung (`/admin/`)
 
@@ -21,6 +23,7 @@ Nach dem Anmeldeschluss ist keine Anmeldung mehr möglich. Doppelte Personen und
 | Excel exportieren, Zeiten importieren | ja | ja |
 | Nenngeld abhaken | ja | ja |
 | Rennen anlegen, bearbeiten, löschen | ja | – |
+| Anmeldungen korrigieren (Personen, Mannschaften) | ja | – |
 | Personen und Mannschaften löschen | ja | – |
 | Ergebnisse veröffentlichen | ja | – |
 | Benutzer verwalten | ja | – |
@@ -30,6 +33,12 @@ Nach dem Anmeldeschluss ist keine Anmeldung mehr möglich. Doppelte Personen und
 
 - **Rennen bearbeiten:** Sind schon Anmeldungen da, bleiben bestehende Mannschaften bei einer Änderung von
   Rennart oder Mannschaftsgröße unverändert (Hinweis erscheint).
+- **Startzeit, Anmeldestart, Anmeldeschluss:** beim Rennen. Die Startzeit steht auf der Rennübersicht, der Anmeldeseite,
+  der Startliste und in der Bestätigungsmail. Anmeldestart ohne Uhrzeit = ab 00:00 Uhr, Anmeldeschluss ohne Uhrzeit = bis 23:59 Uhr.
+- **Anmeldung korrigieren:** In der Teilnehmerliste beim Stift-Symbol: Vorname, Nachname, Geburtsjahr, Kategorie, E-Mail
+  und Familie ändern. Bei Mannschaften (Reiter „Mannschaftswertung“, Stift) Name und E-Mail der Ansprechperson; dort auch
+  die Mitglieder. Geht auch nach dem Anmeldeschluss. Zeit und Nenngeld bleiben unverändert; die Klasse folgt dem Geburtsjahr.
+  Jede Änderung steht in `logs/app.log`.
 - **Familienwertung:** beim Rennen ein- oder ausschaltbar. Ohne Familienwertung fragt das Anmeldeformular nicht nach der Familie.
 - **Rennen löschen:** löscht alle Anmeldungen mit; zur Bestätigung `LÖSCHEN` eintippen.
 - **Benutzer:** Es bleibt immer mindestens ein aktiver Administrator. Ein deaktiviertes Konto ist sofort abgemeldet.

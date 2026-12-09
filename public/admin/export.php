@@ -31,7 +31,7 @@ $info = $ss->getActiveSheet();
 $info->setTitle('Info');
 $infoZeilen = [
     ['Rennen', $rennen['name']],
-    ['Datum', datum_format($rennen['datum'])],
+    ['Datum', renntermin_text($rennen)],
     ['Ort', $rennen['ort']],
     ['Rennart', RENNART_TEXT[$rennen['typ']] ?? $rennen['typ']],
     ['Rennen-ID', (int) $rennen['id']],

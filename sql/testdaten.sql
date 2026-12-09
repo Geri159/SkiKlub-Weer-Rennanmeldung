@@ -3,10 +3,10 @@
 
 SET NAMES utf8mb4;
 
-INSERT INTO rennen (id, name, datum, ort, anmeldeschluss, typ, mannschaft_groesse, mannschaft_wertung, familie_wertung, ergebnisse_veroeffentlicht) VALUES
- (1, 'Vereinsmeisterschaft (Test)',     '2027-01-23', 'Testpiste · Riesentorlauf',  '2027-01-20', 'kombi',  4, 3, 2, 1),
- (2, 'Kinder- & Familienrennen (Test)', '2027-02-13', 'Testpiste · Slalom',         '2027-02-10', 'einzel', 4, 3, 2, 0),
- (3, 'Firmen-Teamcup (Test)',           '2027-03-06', 'Testpiste · Parallelslalom', '2027-03-01', 'team',   3, 3, 2, 0);
+INSERT INTO rennen (id, name, datum, startzeit, ort, anmeldeschluss, typ, mannschaft_groesse, mannschaft_wertung, familie_wertung, ergebnisse_veroeffentlicht) VALUES
+ (1, 'Vereinsmeisterschaft (Test)',     '2027-01-23', '10:00:00', 'Testpiste · Riesentorlauf',  '2027-01-20 18:00:00', 'kombi',  4, 3, 2, 1),
+ (2, 'Kinder- & Familienrennen (Test)', '2027-02-13', '13:30:00', 'Testpiste · Slalom',         '2027-02-10 20:00:00', 'einzel', 4, 3, 2, 0),
+ (3, 'Firmen-Teamcup (Test)',           '2027-03-06', NULL,       'Testpiste · Parallelslalom', '2027-03-01 23:59:00', 'team',   3, 3, 2, 0);
 
 INSERT INTO mannschaft (id, rennen_id, name, kontakt_email) VALUES
  (1, 1, 'Testteam Bergfex',       'bergfex@example.org'),

@@ -39,66 +39,6 @@ $fehler = [];          // Meldungen für den Kasten oben
 $markiert = [];        // Feldnamen mit Fehler (rote Umrandung)
 $werte = [];           // Formularwerte für die erneute Anzeige
 
-/* ---------- Prüffunktionen ---------- */
-
-/**
- * Prüft die Daten einer Person. $prefix kennzeichnet die Felder (z. B. "p1_").
- * @return array<string, mixed> bereinigte Werte
- */
-function person_pruefen(array $q, string $prefix, string $label, bool $emailPflicht, array &$fehler, array &$markiert, int $jahrMin, int $jahrMax, bool $familie = true): array
-{
-    $p = [
-        'vorname'         => feld($q, $prefix . 'vorname'),
-        'nachname'        => feld($q, $prefix . 'nachname'),
-        'geburtsjahr'     => feld($q, $prefix . 'geburtsjahr', 4),
-        'kategorie'       => feld($q, $prefix . 'kategorie', 1),
-        'email'           => mb_strtolower(feld($q, $prefix . 'email', 190)),
-        'familienwertung' => $familie && !empty($q[$prefix . 'familienwertung']),
-        'familie'         => feld($q, $prefix . 'familie'),
-    ];
-
-    if ($p['vorname'] === '') {
-        $fehler[] = "$label: Vorname fehlt.";
-        $markiert[] = $prefix . 'vorname';
-    }
-    if ($p['nachname'] === '') {
-        $fehler[] = "$label: Nachname fehlt.";
-        $markiert[] = $prefix . 'nachname';
-    }
-    if (!ctype_digit($p['geburtsjahr']) || (int) $p['geburtsjahr'] < $jahrMin || (int) $p['geburtsjahr'] > $jahrMax) {
-        $fehler[] = "$label: Geburtsjahr bitte vierstellig angeben (z. B. 2012).";
-        $markiert[] = $prefix . 'geburtsjahr';
-    }
-    if (!in_array($p['kategorie'], ['m', 'w'], true)) {
-        $fehler[] = "$label: Kategorie bitte auswählen.";
-        $markiert[] = $prefix . 'kategorie';
-    }
-    if ($p['email'] !== '' && !filter_var($p['email'], FILTER_VALIDATE_EMAIL)) {
-        $fehler[] = "$label: Die E-Mail-Adresse ist ungültig.";
-        $markiert[] = $prefix . 'email';
-    } elseif ($p['email'] === '' && $emailPflicht) {
-        $fehler[] = "$label: E-Mail-Adresse fehlt.";
-        $markiert[] = $prefix . 'email';
-    }
-    if ($p['familienwertung'] && $p['familie'] === '') {
-        $p['familie'] = 'Familie ' . $p['nachname'];
-    }
-    if (!$p['familienwertung']) {
-        $p['familie'] = '';
-    }
-    return $p;
-}
-
-/** Ist diese Person (Vorname, Nachname, Jahrgang) bei dem Rennen schon angemeldet? */
-function schon_angemeldet(int $rennenId, array $p): bool
-{
-    $stmt = db()->prepare(
-        'SELECT 1 FROM teilnehmer WHERE rennen_id = ? AND vorname = ? AND nachname = ? AND geburtsjahr = ? LIMIT 1'
-    );
-    $stmt->execute([$rennenId, $p['vorname'], $p['nachname'], (int) $p['geburtsjahr']]);
-    return (bool) $stmt->fetchColumn();
-}
-
 function teilnehmer_speichern(int $rennenId, ?int $mannschaftId, array $p): void
 {
     db()->prepare(
@@ -113,7 +53,15 @@ function teilnehmer_speichern(int $rennenId, ?int $mannschaftId, array $p): void
 
 /* ---------- Absenden ---------- */
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && anmeldung_offen($rennen)) {
+// Serverseitige Sperre: vor dem Anmeldestart und nach dem Anmeldeschluss wird nichts gespeichert,
+// auch wenn jemand das Formular von früher noch offen hat oder direkt absendet.
+$status = anmeldung_status($rennen);
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $status !== 'offen') {
+    $fehler[] = $status === 'bald'
+        ? 'Die Anmeldung ist noch nicht freigeschaltet. Es wurde nichts gespeichert.'
+        : 'Der Anmeldeschluss ist vorbei. Es wurde nichts gespeichert.';
+}
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $status === 'offen') {
     csrf_check();
     $werte = $_POST;
 
@@ -144,7 +92,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && anmeldung_offen($rennen)) {
                 "Hallo {$p['vorname']},\n\n"
                 . "deine Anmeldung ist eingegangen:\n\n"
                 . "Rennen:    {$rennen['name']}\n"
-                . 'Datum:     ' . datum_format($rennen['datum']) . " · {$rennen['ort']}\n"
+                . 'Datum:     ' . renntermin_text($rennen) . " · {$rennen['ort']}\n"
                 . "Name:      {$p['vorname']} {$p['nachname']}\n"
                 . "Jahrgang:  {$p['geburtsjahr']} ({$klasse}, {$p['kategorie']})\n"
                 . ($p['familienwertung'] ? "Familie:   {$p['familie']}\n" : '')
@@ -244,7 +192,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && anmeldung_offen($rennen)) {
                 "Hallo,\n\n"
                 . "die Mannschaft „{$teamName}“ ist angemeldet:\n\n"
                 . "Rennen:  {$rennen['name']}\n"
-                . 'Datum:   ' . datum_format($rennen['datum']) . " · {$rennen['ort']}\n\n"
+                . 'Datum:   ' . renntermin_text($rennen) . " · {$rennen['ort']}\n\n"
                 . $liste
                 . "\nSportliche Grüße\n" . cfg('app.vereinsname') . "\n"
             );
@@ -313,11 +261,14 @@ seite_kopf('Anmeldung ' . $rennen['name']);
 ?>
 <p><a class="btn2" href="index.php">← Zur Rennübersicht</a></p>
 <h1>Anmeldung: <?= e($rennen['name']) ?></h1>
-<p class="hinweis"><?= e(datum_format($rennen['datum'])) ?> · <?= e($rennen['ort']) ?> · <?= e(RENNART_TEXT[$rennen['typ']] ?? '') ?></p>
+<p class="hinweis"><?= e(renntermin_text($rennen)) ?> · <?= e($rennen['ort']) ?> · <?= e(RENNART_TEXT[$rennen['typ']] ?? '') ?></p>
 
-<?php if (!anmeldung_offen($rennen)): ?>
-  <div class="meldung fehler">Die Anmeldung für dieses Rennen ist geschlossen (Anmeldeschluss <?= e(datum_format($rennen['anmeldeschluss'] ?: $rennen['datum'])) ?>).</div>
+<?php if ($status === 'bald'): ?>
+  <div class="meldung fehler">Die Online-Anmeldung für dieses Rennen ist ab <?= e(anmeldestart_text($rennen)) ?> möglich.</div>
+<?php elseif ($status === 'zu'): ?>
+  <div class="meldung fehler">Die Anmeldung für dieses Rennen ist geschlossen (Anmeldeschluss <?= e(anmeldeschluss_text($rennen)) ?>).</div>
 <?php else: ?>
+<p class="hinweis">Anmeldeschluss: <?= e(anmeldeschluss_text($rennen)) ?></p>
 
 <?php if (count($erlaubt) > 1): ?>
   <p class="knoepfe">

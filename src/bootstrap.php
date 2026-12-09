@@ -30,6 +30,7 @@ if (is_file($autoload)) {
 }
 
 require __DIR__ . '/helpers.php';
+require __DIR__ . '/anmeldung.php';
 require __DIR__ . '/layout.php';
 require __DIR__ . '/admin_layout.php';
 require __DIR__ . '/wertung.php';

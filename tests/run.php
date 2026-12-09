@@ -13,6 +13,7 @@ function cfg(string $key, mixed $default = null): mixed
 }
 
 require __DIR__ . '/../src/helpers.php';
+require __DIR__ . '/../src/anmeldung.php';
 require __DIR__ . '/../src/wertung.php';
 require __DIR__ . '/../src/zeitimport.php';
 
@@ -101,6 +102,46 @@ echo "Anmeldeschluss\n";
 pruefe('offen', anmeldung_offen(['anmeldeschluss' => '2099-01-01', 'datum' => '2099-01-02']), true);
 pruefe('vorbei', anmeldung_offen(['anmeldeschluss' => '2000-01-01', 'datum' => '2000-01-02']), false);
 pruefe('ohne Schluss = Renntag', anmeldung_offen(['anmeldeschluss' => null, 'datum' => date('Y-m-d')]), true);
+$r = ['anmeldeschluss' => '2027-01-20 18:00:00', 'datum' => '2027-01-23', 'startzeit' => '10:00:00'];
+pruefe('mit Uhrzeit: eine Minute vorher offen', anmeldung_offen($r, '2027-01-20 17:59:00'), true);
+pruefe('mit Uhrzeit: genau zum Schluss offen', anmeldung_offen($r, '2027-01-20 18:00:00'), true);
+pruefe('mit Uhrzeit: eine Sekunde danach zu', anmeldung_offen($r, '2027-01-20 18:00:01'), false);
+pruefe('Text mit Uhrzeit', anmeldeschluss_text($r), '20.01.2027, 18:00 Uhr');
+pruefe('nur Datum (alter Stand) = bis Tagesende', anmeldeschluss(['anmeldeschluss' => '2027-01-20', 'datum' => '2027-01-23']), '2027-01-20 23:59:59');
+$r = ['anmeldeschluss' => null, 'datum' => '2027-01-23', 'startzeit' => '10:00:00'];
+pruefe('ohne Schluss mit Startzeit = bis Rennbeginn', anmeldeschluss($r), '2027-01-23 10:00:00');
+pruefe('nach Rennbeginn zu', anmeldung_offen($r, '2027-01-23 10:00:01'), false);
+pruefe('ohne Schluss ohne Startzeit = Tagesende', anmeldeschluss(['anmeldeschluss' => null, 'datum' => '2027-01-23', 'startzeit' => null]), '2027-01-23 23:59:59');
+
+$r = ['anmeldestart' => '2026-12-01 08:00:00', 'anmeldeschluss' => '2027-01-20 18:00:00', 'datum' => '2027-01-23'];
+pruefe('vor dem Anmeldestart: bald', anmeldung_status($r, '2026-12-01 07:59:59'), 'bald');
+pruefe('vor dem Anmeldestart nicht offen', anmeldung_offen($r, '2026-12-01 07:59:59'), false);
+pruefe('ab dem Anmeldestart offen', anmeldung_status($r, '2026-12-01 08:00:00'), 'offen');
+pruefe('nach dem Schluss zu', anmeldung_status($r, '2027-01-20 18:00:01'), 'zu');
+pruefe('Anmeldestart Text', anmeldestart_text($r), '01.12.2026, 08:00 Uhr');
+pruefe('ohne Anmeldestart sofort offen', anmeldung_status(['anmeldestart' => null, 'anmeldeschluss' => null, 'datum' => '2027-01-23'], '2026-01-01 00:00:00'), 'offen');
+
+echo "Startzeit\n";
+pruefe('Uhrzeit aus TIME', uhrzeit_format('09:30:00'), '09:30');
+pruefe('keine Uhrzeit', uhrzeit_format(null), '');
+pruefe('Termin mit Start', renntermin_text(['datum' => '2027-01-23', 'startzeit' => '10:00:00']), '23.01.2027, Start 10:00 Uhr');
+pruefe('Termin ohne Start', renntermin_text(['datum' => '2027-01-23', 'startzeit' => null]), '23.01.2027');
+
+echo "Anmeldung prüfen (auch beim Bearbeiten)\n";
+$f = [];
+$m = [];
+$p = person_pruefen(['vorname' => ' Anna ', 'nachname' => 'Tester', 'geburtsjahr' => '1985', 'kategorie' => 'w', 'email' => 'Anna@Example.org',
+    'familienwertung' => '1', 'familie' => ''], '', 'Angaben', true, $f, $m, 1920, 2026);
+pruefe('gültig, keine Fehler', $f, []);
+pruefe('E-Mail klein, Familie ergänzt', [$p['vorname'], $p['email'], $p['familie']], ['Anna', 'anna@example.org', 'Familie Tester']);
+$f = [];
+$m = [];
+person_pruefen(['vorname' => '', 'nachname' => 'X', 'geburtsjahr' => '85', 'kategorie' => 'x', 'email' => 'kaputt'], '', 'Angaben', true, $f, $m, 1920, 2026);
+pruefe('Fehlerfelder markiert', $m, ['vorname', 'geburtsjahr', 'kategorie', 'email']);
+$f = [];
+$m = [];
+$p = person_pruefen(['vorname' => 'A', 'nachname' => 'B', 'geburtsjahr' => '2000', 'kategorie' => 'm', 'email' => 'a@b.at', 'familienwertung' => '1'], '', 'Angaben', true, $f, $m, 1920, 2026, false);
+pruefe('ohne Familienwertung keine Familie', [$p['familienwertung'], $p['familie']], [false, '']);
 
 echo "Formularfelder\n";
 pruefe('trimmen, Steuerzeichen weg', feld(['a' => "  Hans\x07 "], 'a'), 'Hans');

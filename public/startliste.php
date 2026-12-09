@@ -41,8 +41,8 @@ seite_kopf('Startliste ' . $rennen['name']);
 ?>
 <p><a class="btn2" href="index.php">← Zur Rennübersicht</a></p>
 <h1>Startliste: <?= e($rennen['name']) ?></h1>
-<p class="hinweis"><?= e(datum_format($rennen['datum'])) ?> · <?= e($rennen['ort']) ?> · <?= count($teilnehmer) ?> angemeldet
-  <?php if (anmeldung_offen($rennen)): ?> · Anmeldung offen bis <?= e(datum_format($rennen['anmeldeschluss'] ?: $rennen['datum'])) ?><?php endif; ?></p>
+<p class="hinweis"><?= e(renntermin_text($rennen)) ?> · <?= e($rennen['ort']) ?> · <?= count($teilnehmer) ?> angemeldet
+  <?php if (anmeldung_offen($rennen)): ?> · Anmeldung offen bis <?= e(anmeldeschluss_text($rennen)) ?><?php endif; ?></p>
 
 <?php if (count($tabs) > 1): ?>
 <nav class="reiter" aria-label="Ansicht">
