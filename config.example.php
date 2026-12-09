@@ -41,13 +41,29 @@ return [
         'timezone'        => 'Europe/Vienna',
         'vereinsname'     => 'Skiklub Weer',
         'homepage_url'    => 'https://www.skweer.at/',
-        'datenschutz_url' => 'https://www.skweer.at/',   // Link zur Datenschutzerklärung des Vereins
+        // Link zur Datenschutzerklärung. Leer = eigene Seite datenschutz.php der Anmeldung (Angaben unten bei 'verein').
+        // Nur eintragen, wenn der Verein eine eigene Datenschutzseite auf der Homepage hat.
+        'datenschutz_url' => '',
         // Seiten, die die Anmeldung per iframe einbetten dürfen (zusätzlich zur eigenen Domain).
         'frame_ancestors' => ['https://www.skweer.at', 'https://skweer.at'],
         // Kleiner Link "Verwaltung" unten auf den öffentlichen Seiten (false = ausblenden).
         'verwaltung_link' => true,
         // Logo oben auf den öffentlichen Seiten (false z. B. bei Einbindung per iframe, wo Siquando das Logo schon zeigt).
         'kopf_logo' => true,
+    ],
+
+    // Angaben für die Datenschutzerklärung (datenschutz.php). Leere Felder erscheinen dort als „[bitte eintragen]“.
+    'verein' => [
+        'name'       => 'Skiklub Weer',        // voller Vereinsname laut Vereinsregister
+        'anschrift'  => '',                    // z. B. 'Straße 1, 6116 Weer'
+        'zvr'        => '',                    // ZVR-Zahl aus dem Vereinsregister
+        'vertretung' => '',                    // z. B. 'Obmann Max Muster'
+        'email'      => '',                    // Kontakt für Datenschutzanfragen
+        'hoster'     => 'Ledl.net GmbH & Co. KG (domaintechnik.at), Straßwalchen, Österreich',
+        // Wie lange Anmeldedaten gespeichert bleiben (vom Verein festlegen).
+        'speicherdauer' => 'E-Mail-Adressen und Nenngeld-Vermerke löschen wir spätestens ein Jahr nach dem Rennen. '
+            . 'Name, Jahrgang, Kategorie, Klasse, Mannschaft und Zeit bleiben als Ergebnis im Ergebnisarchiv des Vereins, '
+            . 'solange die Einwilligung nicht widerrufen wird.',
     ],
 
     'login' => [

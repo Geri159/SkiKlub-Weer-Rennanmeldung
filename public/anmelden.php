@@ -321,7 +321,7 @@ seite_kopf('Anmeldung ' . $rennen['name']);
         <?= $art === 'team' ? 'aller angemeldeten Personen ' : '' ?>in der Startliste und in den Ergebnislisten auf der Homepage des
         <?= e(cfg('app.vereinsname')) ?> veröffentlicht werden. E-Mail-Adressen werden nicht veröffentlicht.
         Bei Minderjährigen bestätigt das ein Elternteil.
-        <a href="<?= e(cfg('app.datenschutz_url')) ?>" target="_blank" rel="noopener">Datenschutzerklärung</a> *</span>
+        <a href="<?= e(datenschutz_link()) ?>" target="_blank" rel="noopener">Datenschutzerklärung</a> *</span>
     </label>
     <div class="knoepfe" style="margin-top:16px">
       <?php if ($art === 'einzel'): ?>

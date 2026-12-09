@@ -195,6 +195,8 @@ function login_gesperrt(string $benutzername, string $ip): bool
 function login(string $benutzername, string $passwort): ?string
 {
     $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+    // Alte Fehlversuche (mit IP-Adresse) nicht länger als einen Tag aufheben (Datenschutz).
+    db()->exec('DELETE FROM login_fehlversuch WHERE zeitpunkt < (NOW() - INTERVAL 1 DAY)');
     if (login_gesperrt($benutzername, $ip)) {
         return 'Zu viele Fehlversuche. Bitte in ' . (int) cfg('login.sperre_min', 15) . ' Minuten noch einmal versuchen.';
     }
@@ -268,6 +270,15 @@ function mail_senden(string $an, string $betreff, string $text): bool
 }
 
 /* ---------- Log ---------- */
+
+/**
+ * Link zur Datenschutzerklärung: Eintrag `app.datenschutz_url`, sonst die eigene Seite `datenschutz.php`.
+ */
+function datenschutz_link(): string
+{
+    $url = trim((string) cfg('app.datenschutz_url', ''));
+    return $url !== '' ? $url : 'datenschutz.php';
+}
 
 function app_log(string $datei, string $text): void
 {
