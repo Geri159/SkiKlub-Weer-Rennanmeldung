@@ -7,9 +7,10 @@ declare(strict_types=1);
 
 /**
  * Prüft die Daten einer Person. $prefix kennzeichnet die Felder (z. B. "p1_").
+ * $snowboard: Auswahl Ski/Snowboard wird angeboten; sonst ist die Person immer Ski.
  * @return array<string, mixed> bereinigte Werte
  */
-function person_pruefen(array $q, string $prefix, string $label, bool $emailPflicht, array &$fehler, array &$markiert, int $jahrMin, int $jahrMax, bool $familie = true): array
+function person_pruefen(array $q, string $prefix, string $label, bool $emailPflicht, array &$fehler, array &$markiert, int $jahrMin, int $jahrMax, bool $familie = true, bool $snowboard = false): array
 {
     $p = [
         'vorname'         => feld($q, $prefix . 'vorname'),
@@ -19,7 +20,13 @@ function person_pruefen(array $q, string $prefix, string $label, bool $emailPfli
         'email'           => mb_strtolower(feld($q, $prefix . 'email', 190)),
         'familienwertung' => $familie && !empty($q[$prefix . 'familienwertung']),
         'familie'         => feld($q, $prefix . 'familie'),
+        'sportgeraet'     => $snowboard ? feld($q, $prefix . 'sportgeraet', 10) : 'ski',
     ];
+
+    if (!isset(SPORTGERAET_TEXT[$p['sportgeraet']])) {
+        $fehler[] = "$label: Bitte Ski oder Snowboard auswählen.";
+        $markiert[] = $prefix . 'sportgeraet';
+    }
 
     if ($p['vorname'] === '') {
         $fehler[] = "$label: Vorname fehlt.";

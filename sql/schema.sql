@@ -27,6 +27,9 @@ CREATE TABLE rennen (
     mannschaft_wertung          TINYINT UNSIGNED  NOT NULL DEFAULT 3,
     familie_wertung             TINYINT UNSIGNED  NOT NULL DEFAULT 2,
     familienwertung_aktiv       TINYINT(1)        NOT NULL DEFAULT 1,
+    snowboard_aktiv             TINYINT(1)        NOT NULL DEFAULT 0,   -- Snowboard bei diesem Rennen anbieten
+    snowboard_mannschaft        TINYINT(1)        NOT NULL DEFAULT 1,   -- Snowboarder dürfen in Mannschaften fahren
+    snowboard_familie           TINYINT(1)        NOT NULL DEFAULT 1,   -- Snowboarder zählen zur Familienwertung
     ergebnisse_veroeffentlicht  TINYINT(1)        NOT NULL DEFAULT 0,
     erstellt_am                 DATETIME          NOT NULL DEFAULT CURRENT_TIMESTAMP,
     geaendert_am                DATETIME          NULL ON UPDATE CURRENT_TIMESTAMP,
@@ -62,6 +65,7 @@ CREATE TABLE teilnehmer (
     nachname         VARCHAR(100)      NOT NULL,
     geburtsjahr      SMALLINT UNSIGNED NOT NULL,
     kategorie        ENUM('m','w')     NOT NULL,
+    sportgeraet      ENUM('ski','snowboard') NOT NULL DEFAULT 'ski',   -- Snowboard: keine Klasse, nur m/w
     email            VARCHAR(190)      NOT NULL,
     familienwertung  TINYINT(1)        NOT NULL DEFAULT 0,
     familie          VARCHAR(100)      NULL,

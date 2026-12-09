@@ -54,6 +54,19 @@ label.feld { display: flex; flex-direction: column; gap: 6px; font-size: 13px; f
 .person-kopf { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
 .person-kopf strong { font-size: 15px; }
 
+/* Auswahl Ski / Snowboard (Radio-Knöpfe als zwei Schaltflächen) */
+.wahl-feld { border: 0; padding: 0; margin: 0 0 16px; min-width: 0; }
+.wahl-feld legend { padding: 0; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: #3B4A59; }
+.wahl { display: grid; grid-template-columns: 1fr 1fr; max-width: 420px; }
+.wahl label { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 14px;
+            border: 1px solid #B9BCB5; background: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
+.wahl label + label { border-left: none; }
+.wahl label:has(input:checked) { background: #004DA5; border-color: #004DA5; color: #fff; }
+.wahl label:has(input:focus-visible) { outline: 2px solid #004DA5; outline-offset: 2px; }
+.wahl input { margin: 0; accent-color: #fff; }
+.wahl.fehlerhaft label { border-color: #A61B1B; }
+.info { background: #EEF3FA; border-left: 4px solid #004DA5; padding: 10px 14px; font-size: 14px; color: #24364A; margin: 0 0 16px; }
+
 /* Meldungen */
 .meldung { padding: 12px 16px; margin-bottom: 16px; font-size: 14px; }
 .meldung.fehler { background: #FBEAEA; border: 1px solid #E3A1A1; color: #7A1414; }

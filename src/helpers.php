@@ -493,6 +493,41 @@ function mit_familienwertung(array $rennen): bool
     return (int) ($rennen['familienwertung_aktiv'] ?? 1) === 1;
 }
 
+/* ---------- Snowboard: keine Altersklassen, Wertung nur nach Kategorie (m/w) ---------- */
+
+const SPORTGERAET_TEXT = ['ski' => 'Ski', 'snowboard' => 'Snowboard'];
+const KLASSE_SNOWBOARD = 'Snowboard';
+
+/** Bietet das Rennen Snowboard an? */
+function mit_snowboard(array $rennen): bool
+{
+    return (int) ($rennen['snowboard_aktiv'] ?? 0) === 1;
+}
+
+/** Dürfen Snowboarder bei diesem Rennen in einer Mannschaft fahren? */
+function snowboard_in_mannschaft(array $rennen): bool
+{
+    return mit_snowboard($rennen) && (int) ($rennen['snowboard_mannschaft'] ?? 1) === 1;
+}
+
+/** Zählen Snowboarder bei diesem Rennen zur Familienwertung? */
+function snowboard_in_familie(array $rennen): bool
+{
+    return (int) ($rennen['snowboard_familie'] ?? 1) === 1;
+}
+
+/** Fährt die Person Snowboard? */
+function ist_snowboard(array $t): bool
+{
+    return ($t['sportgeraet'] ?? 'ski') === 'snowboard';
+}
+
+/** Klasse einer Person: Snowboarder haben keine Altersklasse, sondern „Snowboard“. */
+function klasse_der_person(array $t, array $klassen): string
+{
+    return ist_snowboard($t) ? KLASSE_SNOWBOARD : klasse_aus_tabelle($klassen, (int) $t['geburtsjahr']);
+}
+
 /** Rennen laden oder null. */
 function rennen_laden(int $id): ?array
 {

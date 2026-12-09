@@ -136,6 +136,7 @@ admin_kopf('Rennen', $user, 'rennen');
         <?= e(renntermin_text($rennen)) ?> · <?= e($rennen['ort']) ?> · <?= e(RENNART_TEXT[$rennen['typ']] ?? '') ?>
         <?php if ($rennen['typ'] !== 'einzel'): ?>(<?= (int) $rennen['mannschaft_groesse'] ?> Fahrer, <?= (int) $rennen['mannschaft_wertung'] ?> gewertet)<?php endif; ?>
         · <?= mit_familienwertung($rennen) ? 'mit Familienwertung' : 'ohne Familienwertung' ?>
+        <?php if (mit_snowboard($rennen)): ?>· mit Snowboard<?= $rennen['typ'] !== 'einzel' && !snowboard_in_mannschaft($rennen) ? ' (nicht in Mannschaften)' : '' ?><?php endif; ?>
         <?php if (anmeldestart_text($rennen) !== ''): ?>· Anmeldestart <?= e(anmeldestart_text($rennen)) ?><?php endif; ?>
         · Anmeldeschluss <?= e(anmeldeschluss_text($rennen)) ?>
       </div>

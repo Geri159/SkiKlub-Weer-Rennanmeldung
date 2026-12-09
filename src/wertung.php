@@ -1,6 +1,6 @@
 <?php
 /**
- * Wertungen: Einzel (nach Klasse und Kategorie), Mannschaft, Familie.
+ * Wertungen: Einzel (nach Klasse und Kategorie; Snowboard nur nach Kategorie), Mannschaft, Familie.
  * Wird von der Verwaltung und den öffentlichen Ergebnislisten verwendet.
  */
 declare(strict_types=1);
@@ -20,8 +20,9 @@ function teilnehmer_liste(array $rennen): array
     $klassen = klassen_des_rennens((int) $rennen['id']);
     $reihenfolge = array_flip(array_column($klassen, 'name'));
     foreach ($rows as &$r) {
-        $r['klasse'] = klasse_aus_tabelle($klassen, (int) $r['geburtsjahr']);
-        $r['klasse_sort'] = $reihenfolge[$r['klasse']] ?? 99;
+        $r['klasse'] = klasse_der_person($r, $klassen);
+        // Snowboard nach allen Ski-Klassen
+        $r['klasse_sort'] = ist_snowboard($r) ? 1000 : ($reihenfolge[$r['klasse']] ?? 99);
         $r['zeit'] = $r['zeit'] !== null ? (float) $r['zeit'] : null;
     }
     return $rows;
@@ -50,6 +51,7 @@ function raenge(array $rows, string $feld): array
 
 /**
  * Einzelwertung, gruppiert nach Klasse und Kategorie (jüngste Klasse zuerst, weiblich vor männlich).
+ * Snowboarder bilden die Gruppen „Snowboard weiblich/männlich“ (am Ende).
  * @return array{gruppen: array<string, array>, ohne_zeit: array}
  */
 function einzelwertung(array $teilnehmer): array
@@ -117,11 +119,14 @@ function mannschaftswertung(array $rennen, array $teilnehmer): array
     return gruppenwertung($teilnehmer, fn($t) => (string) ($t['mannschaft'] ?? ''), (int) $rennen['mannschaft_wertung']);
 }
 
+/** Snowboarder zählen nur mit, wenn das beim Rennen eingestellt ist (snowboard_familie). */
 function familienwertung(array $rennen, array $teilnehmer): array
 {
+    $mitSnowboard = snowboard_in_familie($rennen);
     return gruppenwertung(
         $teilnehmer,
-        fn($t) => (int) $t['familienwertung'] === 1 ? (string) ($t['familie'] ?: 'Familie ' . $t['nachname']) : '',
+        fn($t) => (int) $t['familienwertung'] === 1 && ($mitSnowboard || !ist_snowboard($t))
+            ? (string) ($t['familie'] ?: 'Familie ' . $t['nachname']) : '',
         (int) $rennen['familie_wertung']
     );
 }

@@ -33,6 +33,8 @@ if (!in_array($art, $erlaubt, true)) {
 
 $groesse = (int) $rennen['mannschaft_groesse'];
 $familie = mit_familienwertung($rennen);   // Familienwertung bei diesem Rennen?
+$snowboard = mit_snowboard($rennen);       // Auswahl Ski/Snowboard bei der Einzelanmeldung
+$snowboardTeam = snowboard_in_mannschaft($rennen);   // … und bei Mannschaftsmitgliedern
 $jahrMin = 1920;
 $jahrMax = (int) date('Y');
 $fehler = [];          // Meldungen für den Kasten oben
@@ -43,10 +45,10 @@ function teilnehmer_speichern(int $rennenId, ?int $mannschaftId, array $p): void
 {
     db()->prepare(
         'INSERT INTO teilnehmer
-            (rennen_id, mannschaft_id, vorname, nachname, geburtsjahr, kategorie, email, familienwertung, familie, einwilligung_am)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())'
+            (rennen_id, mannschaft_id, vorname, nachname, geburtsjahr, kategorie, sportgeraet, email, familienwertung, familie, einwilligung_am)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())'
     )->execute([
-        $rennenId, $mannschaftId, $p['vorname'], $p['nachname'], (int) $p['geburtsjahr'], $p['kategorie'],
+        $rennenId, $mannschaftId, $p['vorname'], $p['nachname'], (int) $p['geburtsjahr'], $p['kategorie'], $p['sportgeraet'],
         $p['email'], $p['familienwertung'] ? 1 : 0, $p['familie'] !== '' ? $p['familie'] : null,
     ]);
 }
@@ -77,7 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $status === 'offen') {
     }
 
     if ($art === 'einzel') {
-        $p = person_pruefen($_POST, '', 'Angaben', true, $fehler, $markiert, $jahrMin, $jahrMax, $familie);
+        $p = person_pruefen($_POST, '', 'Angaben', true, $fehler, $markiert, $jahrMin, $jahrMax, $familie, $snowboard);
         if (!$fehler && schon_angemeldet($rennenId, $p)) {
             $fehler[] = sprintf('%s %s (Jahrgang %s) ist für dieses Rennen bereits angemeldet.', $p['vorname'], $p['nachname'], $p['geburtsjahr']);
         }
@@ -85,7 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $status === 'offen') {
         if (!$fehler) {
             teilnehmer_speichern($rennenId, null, $p);
 
-            $klasse = klasse((int) $p['geburtsjahr'], $rennenId);
+            $klasse = klasse_der_person($p, klassen_des_rennens($rennenId));
             mail_senden(
                 $p['email'],
                 'Anmeldung: ' . $rennen['name'],
@@ -129,7 +131,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $status === 'offen') {
 
         $personen = [];
         for ($i = 1; $i <= $groesse; $i++) {
-            $personen[$i] = person_pruefen($_POST, "p{$i}_", "Person $i", false, $fehler, $markiert, $jahrMin, $jahrMax, $familie);
+            $personen[$i] = person_pruefen($_POST, "p{$i}_", "Person $i", false, $fehler, $markiert, $jahrMin, $jahrMax, $familie, $snowboardTeam);
         }
 
         // Doppelte Personen innerhalb der Mannschaft oder schon beim Rennen angemeldet
@@ -182,9 +184,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $status === 'offen') {
 
         if (!$fehler) {
             $liste = '';
+            $klassen = klassen_des_rennens($rennenId);
             foreach ($personen as $i => $p) {
                 $liste .= sprintf("%d. %s %s, %s (%s, %s)\n", $i, $p['vorname'], $p['nachname'], $p['geburtsjahr'],
-                    klasse((int) $p['geburtsjahr'], $rennenId), $p['kategorie']);
+                    klasse_der_person($p, $klassen), $p['kategorie']);
             }
             mail_senden(
                 $kontakt,
@@ -227,11 +230,44 @@ function k(array $markiert, string $name): string
     return in_array($name, $markiert, true) ? 'eingabe fehlerhaft' : 'eingabe';
 }
 
+/** Hinweis zu Snowboard (keine Klassen; ggf. nicht in der Familienwertung). */
+function snowboard_hinweis(array $rennen, bool $familie): string
+{
+    $text = 'Snowboard: keine Altersklassen, eigene Wertung nur nach <strong>weiblich</strong> und <strong>männlich</strong>.';
+    if ($familie && !snowboard_in_familie($rennen)) {
+        $text .= ' Snowboarder zählen bei diesem Rennen nicht zur Familienwertung.';
+    }
+    return $text;
+}
+
+/** Auswahl Ski oder Snowboard für eine Person. */
+function sportgeraet_wahl(array $werte, array $markiert, string $prefix, string $titel): void
+{
+    $sg = (string) ($werte[$prefix . 'sportgeraet'] ?? 'ski');
+    $fehlerhaft = in_array($prefix . 'sportgeraet', $markiert, true);
+    ?>
+    <fieldset class="wahl-feld">
+      <legend><?= e($titel) ?> *</legend>
+      <div class="wahl<?= $fehlerhaft ? ' fehlerhaft' : '' ?>">
+        <?php foreach (SPORTGERAET_TEXT as $k => $text): ?>
+          <label><input type="radio" name="<?= $prefix ?>sportgeraet" value="<?= $k ?>"<?= $sg === $k ? ' checked' : '' ?> required> <?= e($text) ?></label>
+        <?php endforeach; ?>
+      </div>
+    </fieldset>
+    <?php
+}
+
 /** Gibt die Felder einer Person aus. */
-function person_felder(array $werte, array $markiert, string $prefix, bool $emailPflicht, string $emailHinweis, int $jahrMin, int $jahrMax, bool $familie = true): void
+function person_felder(array $werte, array $markiert, string $prefix, bool $emailPflicht, string $emailHinweis, int $jahrMin, int $jahrMax, bool $familie = true, bool $snowboard = false, string $hinweis = ''): void
 {
     $kat = $werte[$prefix . 'kategorie'] ?? '';
     $fam = !empty($werte[$prefix . 'familienwertung']);
+    if ($snowboard) {
+        sportgeraet_wahl($werte, $markiert, $prefix, $prefix === '' ? 'Ski oder Snowboard?' : 'Ski oder Snowboard');
+    }
+    if ($hinweis !== '') {
+        echo '<p class="info">' . $hinweis . '</p>';   // $hinweis ist fester HTML-Text aus snowboard_hinweis()
+    }
     ?>
     <div class="felder eng">
       <label class="feld">Vorname *<input class="<?= k($markiert, $prefix . 'vorname') ?>" name="<?= $prefix ?>vorname" value="<?= w($werte, $prefix . 'vorname') ?>" maxlength="100" autocomplete="given-name" required></label>
@@ -295,7 +331,7 @@ seite_kopf('Anmeldung ' . $rennen['name']);
 
 <?php if ($art === 'einzel'): ?>
   <div class="box">
-    <?php person_felder($werte, $markiert, '', true, '', $jahrMin, $jahrMax, $familie); ?>
+    <?php person_felder($werte, $markiert, '', true, '', $jahrMin, $jahrMax, $familie, $snowboard, $snowboard ? snowboard_hinweis($rennen, $familie) : ''); ?>
   </div>
 <?php else: ?>
   <div class="box">
@@ -306,10 +342,11 @@ seite_kopf('Anmeldung ' . $rennen['name']);
     </div>
   </div>
   <p class="schritt">Schritt 2 · <?= $groesse ?> Mannschaftsmitglieder (alle Pflicht)</p>
+  <?php if ($snowboardTeam): ?><p class="info"><?= snowboard_hinweis($rennen, $familie) ?> In der Mannschaftswertung zählt die Zeit wie bei Ski.</p><?php endif; ?>
   <?php for ($i = 1; $i <= $groesse; $i++): ?>
   <div class="box">
     <div class="person-kopf"><strong>Person <?= $i ?></strong></div>
-    <?php person_felder($werte, $markiert, "p{$i}_", false, 'leer = Ansprechperson', $jahrMin, $jahrMax, $familie); ?>
+    <?php person_felder($werte, $markiert, "p{$i}_", false, 'leer = Ansprechperson', $jahrMin, $jahrMax, $familie, $snowboardTeam); ?>
   </div>
   <?php endfor; ?>
 <?php endif; ?>

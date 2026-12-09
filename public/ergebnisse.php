@@ -17,7 +17,14 @@ if ($rennen === null || (int) $rennen['ergebnisse_veroeffentlicht'] !== 1) {
     exit;
 }
 
-$tabs = ['einzel' => 'Einzelwertung'];
+$teilnehmer = teilnehmer_liste($rennen);
+// Reiter „Snowboard“, wenn das Rennen Snowboard anbietet oder schon Snowboarder angemeldet sind
+$hatSnowboard = mit_snowboard($rennen) || array_filter($teilnehmer, 'ist_snowboard');
+
+$tabs = ['einzel' => $hatSnowboard ? 'Einzelwertung Ski' : 'Einzelwertung'];
+if ($hatSnowboard) {
+    $tabs['snowboard'] = 'Snowboard';
+}
 if ($rennen['typ'] !== 'einzel') {
     $tabs['team'] = 'Mannschaftswertung';
 }
@@ -29,7 +36,6 @@ if (!isset($tabs[$tab])) {
     $tab = 'einzel';
 }
 
-$teilnehmer = teilnehmer_liste($rennen);
 $statusText = ['DNF' => 'ausgeschieden', 'DNS' => 'nicht gestartet', 'DSQ' => 'disqualifiziert'];
 
 seite_kopf('Ergebnisse ' . $rennen['name']);
@@ -44,8 +50,8 @@ seite_kopf('Ergebnisse ' . $rennen['name']);
   <?php endforeach; ?>
 </nav>
 
-<?php if ($tab === 'einzel'):
-    $ew = einzelwertung($teilnehmer);
+<?php if ($tab === 'einzel' || $tab === 'snowboard'):
+    $ew = einzelwertung(array_filter($teilnehmer, fn($t) => ist_snowboard($t) === ($tab === 'snowboard')));
     $ohne = array_filter($ew['ohne_zeit'], fn($t) => ($t['status'] ?? null) !== null);
 ?>
   <?php if (!$ew['gruppen'] && !$ohne): ?>
