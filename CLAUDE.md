@@ -40,7 +40,7 @@ Er arbeitet am **Windows-Laptop (PowerShell)** und auf der Test-VM per `ssh test
 | `src/layout.php`, `src/admin_layout.php` | Seitenrahmen; `post_button()` mit CSRF, Rückfrage, optional Icon |
 | `sql/schema.sql` | Neuaufbau – **löscht alle Tabellen**, nur für leere Datenbank |
 | `sql/testdaten.sql` | Erfundene Testdaten, nie beim Hoster |
-| `sql/migration_NNN_*.sql` | Änderungen für bestehende Datenbanken (001: Klassentabellen, 002: Familienwertung schaltbar, 003: Nenngeld, 004: Startzeit, Anmeldestart/-schluss mit Uhrzeit) |
+| `sql/migration_NNN_*.sql` | Änderungen für bestehende Datenbanken (001: Klassentabellen, 002: Familienwertung schaltbar, 003: Nenngeld, 004: Startzeit, Anmeldestart/-schluss mit Uhrzeit, 005: Snowboard) |
 | `tools/create_admin.php` | Admin anlegen (CLI) |
 | `tools/update-rennanmeldung.ps1` | Update der Test-VM: pull, Tests, scp, Rechte (`-Composer`, `-OhnePull`) |
 | `tests/run.php` | Automatische Tests der Fachlogik: `php tests/run.php` |
@@ -63,6 +63,10 @@ Datenbank: `rennen`, `mannschaft`, `teilnehmer`, `benutzer`, `login_fehlversuch`
 - **Familie**: je Rennen ein-/ausschaltbar (`rennen.familienwertung_aktiv`, Helfer `mit_familienwertung()`); wenn aktiv:
   Häkchen je Person + Familienname (leer → „Familie <Nachname>“); Wertung: Summe der `familie_wertung` besten Zeiten.
   Wenn aus: keine Familienfelder im Formular, kein Reiter/Excel-Blatt; vorhandene Familiendaten bleiben gespeichert.
+- **Snowboard**: je Rennen schaltbar (`rennen.snowboard_aktiv`, Helfer `mit_snowboard()`); dann je Person Ski/Snowboard
+  (`teilnehmer.sportgeraet`). Snowboarder haben **keine Altersklasse** (Klasse „Snowboard“, `klasse_der_person()`), Wertung nur
+  nach Kategorie (Gruppen „Snowboard weiblich/männlich“, eigener Reiter/Excel-Blatt). Je Rennen schaltbar: in Mannschaften erlaubt
+  (`snowboard_mannschaft`, `snowboard_in_mannschaft()`; Zeit zählt normal), zählt zur Familienwertung (`snowboard_familie`, live in `familienwertung()`).
 - Weniger Zeiten als gefordert → „nicht gewertet“. DNF/DNS/DSQ zählen nicht. Gleiche Zeit = gleicher Rang.
 - **Klassen nach Jahrgangstabelle** (Jahrgang von–bis → Klasse), nicht nach Alter. Der Verein pflegt eine **Vorlage**
   (Verwaltung → Klassen, mit „Alle Jahrgänge + 1“ für die neue Saison); jedes Rennen bekommt beim Anlegen eine **Kopie**

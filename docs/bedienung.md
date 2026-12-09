@@ -40,13 +40,18 @@ ohne Anmeldeschluss bis zum Rennbeginn (Datum + Startzeit). Doppelte Personen un
   die Mitglieder. Geht auch nach dem Anmeldeschluss. Zeit und Nenngeld bleiben unverändert; die Klasse folgt dem Geburtsjahr.
   Jede Änderung steht in `logs/app.log`.
 - **Familienwertung:** beim Rennen ein- oder ausschaltbar. Ohne Familienwertung fragt das Anmeldeformular nicht nach der Familie.
+- **Snowboard:** beim Rennen „Snowboard anbieten“ anhaken. Dann wählt jede Person im Formular Ski oder Snowboard.
+  Snowboarder haben keine Altersklasse (Klasse „Snowboard“) und werden nur nach weiblich/männlich gewertet
+  (eigener Reiter „Snowboard“ bei den Ergebnissen, eigenes Blatt im Excel). Zwei weitere Häkchen: „Snowboarder dürfen in
+  Mannschaften fahren“ (Zeit zählt wie bei Ski) und „Snowboarder zählen zur Familienwertung“. Ski/Snowboard lässt sich beim
+  Korrigieren einer Anmeldung ändern.
 - **Rennen löschen:** löscht alle Anmeldungen mit; zur Bestätigung `LÖSCHEN` eintippen.
 - **Benutzer:** Es bleibt immer mindestens ein aktiver Administrator. Ein deaktiviertes Konto ist sofort abgemeldet.
 - **Passwort vergessen:** Ein Administrator setzt unter „Benutzer“ ein neues Passwort.
 
 ## Zeiten erfassen
 
-1. Beim Rennen „Excel exportieren“. Die Datei hat die Blätter Info, Teilnehmer, Einzel-, Mannschafts- und Familienwertung.
+1. Beim Rennen „Excel exportieren“. Die Datei hat die Blätter Info, Teilnehmer, Einzelwertung, Snowboard (wenn angeboten), Mannschafts- und Familienwertung.
 2. Im Blatt „Teilnehmer“ die gelbe Spalte „Zeit“ ausfüllen: `0:58,42` (auch `58,42` oder `0:58.42`) oder `DNF`, `DNS`, `DSQ`.
    Die Spalte „ID“ nicht verändern. Leere Zeit = bleibt unverändert.
 3. „Zeiten importieren“ → Datei hochladen → Vorschau prüfen: grün = wird übernommen, grau = unverändert, rot = Fehler.
@@ -55,7 +60,7 @@ ohne Anmeldeschluss bis zum Rennbeginn (Datum + Startzeit). Doppelte Personen un
 ## Ergebnisse veröffentlichen
 
 Ein Administrator klickt beim Rennen „Ergebnisse veröffentlichen“. Dann erscheint in der Rennübersicht der Button
-„Ergebnisse“ mit Einzelwertung (nach Klasse und Kategorie), Mannschafts- und Familienwertung. Öffentlich sind nur
+„Ergebnisse“ mit Einzelwertung (nach Klasse und Kategorie), Snowboard (nur nach Kategorie), Mannschafts- und Familienwertung. Öffentlich sind nur
 Name, Jahrgang, Mannschaft und Zeit. „Veröffentlichung zurückziehen“ blendet sie wieder aus.
 
 ## Datensicherung

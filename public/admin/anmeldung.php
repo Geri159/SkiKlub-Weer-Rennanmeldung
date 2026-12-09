@@ -1,7 +1,7 @@
 <?php
 /**
  * Anmeldung nachträglich korrigieren (Tippfehler usw.). Nur Administrator.
- *   anmeldung.php?teilnehmer=ID  → Person bearbeiten (Name, Jahrgang, Kategorie, E-Mail, Familie)
+ *   anmeldung.php?teilnehmer=ID  → Person bearbeiten (Name, Jahrgang, Kategorie, Ski/Snowboard, E-Mail, Familie)
  *   anmeldung.php?mannschaft=ID  → Mannschaft bearbeiten (Name, E-Mail der Ansprechperson)
  * Zeiten, Nenngeld und die Zuordnung zur Mannschaft bleiben unverändert.
  * Funktioniert auch nach dem Anmeldeschluss.
@@ -44,6 +44,8 @@ if (!$rennen || (!$tn && !$mannschaft)) {
     redirect('index.php');
 }
 $familie = mit_familienwertung($rennen);
+// Auswahl Ski/Snowboard: wenn das Rennen sie anbietet (bei Mannschaften nur, wenn erlaubt) oder die Person schon Snowboard fährt
+$snowboard = $tn && (ist_snowboard($tn) || (empty($tn['mannschaft_id']) ? mit_snowboard($rennen) : snowboard_in_mannschaft($rennen)));
 
 /* ---------- Speichern ---------- */
 
@@ -51,13 +53,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
 
     if ($tn) {
-        $p = person_pruefen($_POST, '', 'Angaben', true, $fehler, $markiert, $jahrMin, $jahrMax, $familie);
+        $p = person_pruefen($_POST, '', 'Angaben', true, $fehler, $markiert, $jahrMin, $jahrMax, $familie, $snowboard);
         if (!$fehler && schon_angemeldet($rennenId, $p, $tnId)) {
             $fehler[] = sprintf('%s %s (Jahrgang %s) ist für dieses Rennen schon angemeldet (andere Anmeldung).', $p['vorname'], $p['nachname'], $p['geburtsjahr']);
         }
         if (!$fehler) {
-            $sql = 'UPDATE teilnehmer SET vorname = ?, nachname = ?, geburtsjahr = ?, kategorie = ?, email = ?';
-            $werte = [$p['vorname'], $p['nachname'], (int) $p['geburtsjahr'], $p['kategorie'], $p['email']];
+            $sql = 'UPDATE teilnehmer SET vorname = ?, nachname = ?, geburtsjahr = ?, kategorie = ?, sportgeraet = ?, email = ?';
+            $werte = [$p['vorname'], $p['nachname'], (int) $p['geburtsjahr'], $p['kategorie'], $p['sportgeraet'], $p['email']];
             if ($familie) {
                 // ohne Familienwertung beim Rennen bleiben gespeicherte Familiendaten unverändert
                 $sql .= ', familienwertung = ?, familie = ?';
@@ -110,7 +112,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 } else {
     $werte = $tn ? [
         'vorname' => $tn['vorname'], 'nachname' => $tn['nachname'], 'geburtsjahr' => (string) $tn['geburtsjahr'],
-        'kategorie' => $tn['kategorie'], 'email' => $tn['email'],
+        'kategorie' => $tn['kategorie'], 'sportgeraet' => $tn['sportgeraet'] ?? 'ski', 'email' => $tn['email'],
         'familienwertung' => (int) $tn['familienwertung'] === 1, 'familie' => (string) ($tn['familie'] ?? ''),
     ] : [
         'team_name' => $mannschaft['name'], 'team_email' => $mannschaft['kontakt_email'],
@@ -132,7 +134,7 @@ function klasse_feld(array $markiert, string $name): string
 
 $mitglieder = [];
 if ($mannschaft) {
-    $stmt = db()->prepare('SELECT id, vorname, nachname, geburtsjahr, kategorie, email FROM teilnehmer WHERE mannschaft_id = ? ORDER BY id');
+    $stmt = db()->prepare('SELECT id, vorname, nachname, geburtsjahr, kategorie, sportgeraet, email FROM teilnehmer WHERE mannschaft_id = ? ORDER BY id');
     $stmt->execute([$mId]);
     $mitglieder = $stmt->fetchAll();
 }
@@ -154,7 +156,7 @@ admin_kopf('Anmeldung bearbeiten', $user, 'rennen');
 
 <form method="post" action="anmeldung.php" class="box">
   <?= csrf_field() ?>
-<?php if ($tn): $kat = (string) ($werte['kategorie'] ?? ''); ?>
+<?php if ($tn): $kat = (string) ($werte['kategorie'] ?? ''); $sg = (string) ($werte['sportgeraet'] ?? 'ski'); ?>
   <input type="hidden" name="teilnehmer" value="<?= $tnId ?>">
   <div class="felder">
     <label class="feld">Vorname *<input class="<?= klasse_feld($markiert, 'vorname') ?>" name="vorname" value="<?= wert($werte, 'vorname') ?>" maxlength="100" required></label>
@@ -166,6 +168,15 @@ admin_kopf('Anmeldung bearbeiten', $user, 'rennen');
         <option value="w"<?= $kat === 'w' ? ' selected' : '' ?>>w – weiblich</option>
       </select>
     </label>
+    <?php if ($snowboard): ?>
+    <label class="feld">Ski / Snowboard *
+      <select class="<?= klasse_feld($markiert, 'sportgeraet') ?>" name="sportgeraet" required>
+        <?php foreach (SPORTGERAET_TEXT as $k => $text): ?>
+          <option value="<?= $k ?>"<?= $sg === $k ? ' selected' : '' ?>><?= e($text) ?></option>
+        <?php endforeach; ?>
+      </select>
+    </label>
+    <?php endif; ?>
     <label class="feld">E-Mail *<input class="<?= klasse_feld($markiert, 'email') ?>" type="email" name="email" value="<?= wert($werte, 'email') ?>" maxlength="190" required></label>
   </div>
   <?php if ($familie): ?>
@@ -174,7 +185,7 @@ admin_kopf('Anmeldung bearbeiten', $user, 'rennen');
     <label class="feld">Familie (Gruppenname)<input class="eingabe" name="familie" value="<?= wert($werte, 'familie') ?>" maxlength="100" placeholder="leer = „Familie &lt;Nachname&gt;“"></label>
   </div>
   <?php endif; ?>
-  <p class="klein">Die Klasse ergibt sich aus dem Geburtsjahr. Zeit und Nenngeld bleiben unverändert.</p>
+  <p class="klein">Die Klasse ergibt sich aus dem Geburtsjahr<?= $snowboard ? ' (Snowboard: keine Klasse, nur weiblich/männlich)' : '' ?>. Zeit und Nenngeld bleiben unverändert.</p>
 <?php else: ?>
   <input type="hidden" name="mannschaft" value="<?= $mId ?>">
   <div class="felder">
@@ -196,13 +207,14 @@ admin_kopf('Anmeldung bearbeiten', $user, 'rennen');
   <?php else: ?>
   <div class="tabelle-box">
     <table class="liste streifen">
-      <thead><tr><th>Name</th><th>Jg.</th><th>Kat.</th><th>E-Mail</th><th><span class="sr-only">Aktion</span></th></tr></thead>
+      <thead><tr><th>Name</th><th>Jg.</th><th>Kat.</th><th>Ski/Snowboard</th><th>E-Mail</th><th><span class="sr-only">Aktion</span></th></tr></thead>
       <tbody>
       <?php foreach ($mitglieder as $m): ?>
         <tr>
           <td><strong><?= e($m['nachname']) ?></strong> <?= e($m['vorname']) ?></td>
           <td><?= (int) $m['geburtsjahr'] ?></td>
           <td><?= e($m['kategorie']) ?></td>
+          <td><?= e(SPORTGERAET_TEXT[$m['sportgeraet']] ?? '') ?></td>
           <td><?= e($m['email']) ?></td>
           <td class="aktion"><a class="btn-icon bearbeiten" href="anmeldung.php?teilnehmer=<?= (int) $m['id'] ?>" title="<?= e($m['vorname'] . ' ' . $m['nachname']) ?> bearbeiten" aria-label="<?= e($m['vorname'] . ' ' . $m['nachname']) ?> bearbeiten"><?= ICON_BEARBEITEN ?></a></td>
         </tr>

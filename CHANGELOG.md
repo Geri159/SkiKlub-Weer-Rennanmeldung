@@ -5,6 +5,12 @@ Versionsnummern nach dem Schema Haupt.Neben.Korrektur.
 
 ## [Unveröffentlicht]
 ### Neu
+- Snowboard je Rennen anbieten („Snowboard anbieten“ beim Rennen): Auswahl Ski/Snowboard im Anmeldeformular; Snowboarder ohne
+  Altersklasse, Wertung nur weiblich/männlich – eigener Reiter „Snowboard“ in den Ergebnissen, Klasse „Snowboard“ in Startliste
+  und Verwaltung, Spalte „Ski/Snowboard“ und Blatt „Snowboard“ im Excel-Export, Spalte in der Datensicherung
+- Je Rennen schaltbar: Snowboarder in Mannschaften erlaubt, Snowboarder zählen zur Familienwertung (beides Standard ja)
+- Anmeldung korrigieren: Ski/Snowboard änderbar
+- `sql/migration_005_snowboard.sql` (bestehende Rennen: Snowboard aus; bestehende Anmeldungen: Ski)
 - Datenschutzerklärung der Anmeldung (`datenschutz.php`); Vereinsangaben in `config.php` unter `verein` (leere Felder sichtbar als „[bitte eintragen]“); Link „Datenschutz“ in der Fußzeile aller öffentlichen Seiten
 - `app.datenschutz_url` leer = eigene Seite `datenschutz.php` (Helfer `datenschutz_link()`)
 - Vorlage für eine Datenschutzseite der ganzen Homepage in Siquando: `docs/datenschutz-homepage.md`
@@ -16,6 +22,7 @@ Versionsnummern nach dem Schema Haupt.Neben.Korrektur.
 - `sql/migration_004_startzeit_nennschluss.sql` (bestehende Anmeldeschlüsse gelten weiter bis 23:59 Uhr)
 - Tests für Anmeldestart/-schluss, Startzeit und Prüfung der Personendaten
 ### Geändert
+- Excel-Export Blatt „Teilnehmer“: neue Spalte „Ski/Snowboard“, die Zeit steht jetzt in Spalte K (der Import findet sie weiter über die Überschrift)
 - Prüfung der Personendaten von `anmelden.php` nach `src/anmeldung.php` verschoben (gemeinsam mit der Verwaltung)
 - Verwaltung „Rennen bearbeiten“: Formular in zwei Blöcke geteilt – links Renndetails, rechts Termine (Anmeldestart und -schluss, Datum und Uhrzeit nebeneinander); unter 960 px untereinander
 ### Geändert

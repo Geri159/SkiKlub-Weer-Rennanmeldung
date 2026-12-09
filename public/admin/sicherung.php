@@ -66,11 +66,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           ORDER BY r.datum, t.nachname, t.vorname'
     )->fetchAll();
     excel_blatt($ss, 'Teilnehmer',
-        ['ID', 'Rennen-ID', 'Rennen', 'Nachname', 'Vorname', 'Jahrgang', 'Kategorie', 'Klasse', 'E-Mail', 'Mannschaft',
+        ['ID', 'Rennen-ID', 'Rennen', 'Nachname', 'Vorname', 'Jahrgang', 'Kategorie', 'Ski/Snowboard', 'Klasse', 'E-Mail', 'Mannschaft',
          'Familienwertung', 'Familie', 'Zeit', 'Status', 'Nenngeld', 'Einwilligung am', 'Angemeldet'],
         array_map(fn($t) => [
             (int) $t['id'], (int) $t['rennen_id'], $t['rennen'], $t['nachname'], $t['vorname'], (int) $t['geburtsjahr'],
-            $t['kategorie'], klasse((int) $t['geburtsjahr'], (int) $t['rennen_id']), $t['email'], $t['mannschaft'] ?? '',
+            $t['kategorie'], SPORTGERAET_TEXT[$t['sportgeraet']] ?? '', klasse_der_person($t, klassen_des_rennens((int) $t['rennen_id'])), $t['email'], $t['mannschaft'] ?? '',
             (int) $t['familienwertung'] === 1 ? 'ja' : 'nein', $t['familie'] ?? '',
             $t['zeit'] !== null ? zeit_format((float) $t['zeit']) : '', $t['status'] ?? '',
             $t['mannschaft_id'] ? 'über Mannschaft' : ($t['bezahlt_am'] ? 'bezahlt ' . $t['bezahlt_am'] : 'offen'),

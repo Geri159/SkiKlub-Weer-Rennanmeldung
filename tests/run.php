@@ -41,15 +41,17 @@ const TESTKLASSEN = [
 ];
 
 /** Teilnehmer für Tests bauen. */
-function tn(string $vorname, string $nachname, int $jahr, string $kat, ?float $zeit, ?string $status = null, ?string $team = null, ?string $familie = null): array
+function tn(string $vorname, string $nachname, int $jahr, string $kat, ?float $zeit, ?string $status = null, ?string $team = null, ?string $familie = null, string $sportgeraet = 'ski'): array
 {
-    return [
-        'vorname' => $vorname, 'nachname' => $nachname, 'geburtsjahr' => $jahr, 'kategorie' => $kat,
+    $t = [
+        'vorname' => $vorname, 'nachname' => $nachname, 'geburtsjahr' => $jahr, 'kategorie' => $kat, 'sportgeraet' => $sportgeraet,
         'zeit' => $zeit, 'status' => $status, 'mannschaft' => $team,
         'familienwertung' => $familie !== null ? 1 : 0, 'familie' => $familie,
-        'klasse' => klasse_aus_tabelle(TESTKLASSEN, $jahr),
-        'klasse_sort' => array_search(klasse_aus_tabelle(TESTKLASSEN, $jahr), array_column(TESTKLASSEN, 'name'), true),
     ];
+    // wie teilnehmer_liste()
+    $t['klasse'] = klasse_der_person($t, TESTKLASSEN);
+    $t['klasse_sort'] = ist_snowboard($t) ? 1000 : array_search($t['klasse'], array_column(TESTKLASSEN, 'name'), true);
+    return $t;
 }
 
 echo "Zeit und Datum\n";
@@ -178,6 +180,44 @@ echo "Familienwertung (2 beste)\n";
 $fw = familienwertung($rennen, $alle);
 pruefe('Reihenfolge', array_column($fw, 'name'), ['Familie Versuch', 'Familie Tester']);
 pruefe('Summe Versuch', zeit_format($fw[0]['summe']), '1:55,67');
+
+echo "Snowboard\n";
+pruefe('ohne Spalte: kein Snowboard', [mit_snowboard([]), snowboard_in_mannschaft([])], [false, false]);
+pruefe('Snowboard an, Mannschaft und Familie Standard ja', [snowboard_in_mannschaft(['snowboard_aktiv' => 1]), snowboard_in_familie(['snowboard_aktiv' => 1])], [true, true]);
+pruefe('Mannschaft nur, wenn Snowboard an', snowboard_in_mannschaft(['snowboard_aktiv' => 0, 'snowboard_mannschaft' => 1]), false);
+pruefe('Snowboarder ohne Altersklasse', klasse_der_person(['geburtsjahr' => 2012, 'sportgeraet' => 'snowboard'], TESTKLASSEN), 'Snowboard');
+pruefe('Ski weiter nach Jahrgang', klasse_der_person(['geburtsjahr' => 2012, 'sportgeraet' => 'ski'], TESTKLASSEN), 'Schüler');
+pruefe('alte Daten ohne Sportgerät = Ski', klasse_der_person(['geburtsjahr' => 2012], TESTKLASSEN), 'Schüler');
+$sb = [
+    ...$alle,
+    tn('Mia', 'Brettl', 2006, 'w', 52.18, null, null, null, 'snowboard'),
+    tn('Leon', 'Brettl', 1975, 'm', 49.91, null, null, null, 'snowboard'),
+    tn('Theo', 'Versuch', 2012, 'm', 53.40, null, 'Flitzer', 'Familie Versuch', 'snowboard'),
+    tn('Ida', 'Brettl', 2015, 'm', null, 'DNS', null, null, 'snowboard'),
+];
+$ew = einzelwertung($sb);
+pruefe('Snowboard-Gruppen nur m/w, nach den Ski-Klassen', array_keys($ew['gruppen']),
+    ['Schüler männlich', 'Jugend weiblich', 'Allgemein weiblich', 'Allgemein männlich', 'Snowboard weiblich', 'Snowboard männlich']);
+pruefe('Snowboard männlich: Jahrgänge gemischt, nach Zeit', array_column($ew['gruppen']['Snowboard männlich'], 'vorname'), ['Leon', 'Theo']);
+pruefe('Snowboard DNS nicht gewertet', count($ew['ohne_zeit']), 2);
+$ewSki = einzelwertung(array_filter($sb, fn($t) => !ist_snowboard($t)));
+pruefe('Ski-Wertung ohne Snowboarder', array_keys($ewSki['gruppen']), ['Schüler männlich', 'Jugend weiblich', 'Allgemein weiblich', 'Allgemein männlich']);
+$mw = mannschaftswertung($rennen, $sb);
+pruefe('Snowboarder zählt in der Mannschaft', [$mw[0]['name'], $mw[0]['ok'], zeit_format($mw[0]['summe'])], ['Flitzer', true, '2:48,24']);
+$fw = familienwertung($rennen + ['snowboard_familie' => 1], $sb);
+pruefe('Familie mit Snowboarder', [$fw[0]['name'], zeit_format($fw[0]['summe'])], ['Familie Versuch', '1:49,11']);
+$fw = familienwertung($rennen + ['snowboard_familie' => 0], $sb);
+pruefe('Familie ohne Snowboarder', [$fw[0]['name'], zeit_format($fw[0]['summe']), count($fw[0]['alle'])], ['Familie Versuch', '1:55,67', 2]);
+
+$f = [];
+$m = [];
+$basis = ['vorname' => 'Mia', 'nachname' => 'Brettl', 'geburtsjahr' => '2006', 'kategorie' => 'w', 'email' => 'mia@example.org'];
+$p = person_pruefen($basis + ['sportgeraet' => 'snowboard'], '', 'Angaben', true, $f, $m, 1920, 2026, true, true);
+pruefe('Snowboard gewählt', [$p['sportgeraet'], $f], ['snowboard', []]);
+$p = person_pruefen($basis + ['sportgeraet' => 'snowboard'], '', 'Angaben', true, $f, $m, 1920, 2026, true, false);
+pruefe('ohne Auswahl immer Ski', [$p['sportgeraet'], $f], ['ski', []]);
+person_pruefen($basis + ['sportgeraet' => 'rodel'], '', 'Angaben', true, $f, $m, 1920, 2026, true, true);
+pruefe('ungültiges Sportgerät = Fehler', $m, ['sportgeraet']);
 
 echo "Nenngeld\n";
 pruefe('Einzel bezahlt', nenngeld_bezahlt(['mannschaft_id' => null, 'bezahlt_am' => '2027-01-10 10:00:00']), true);

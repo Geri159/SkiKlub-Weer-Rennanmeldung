@@ -1,7 +1,7 @@
 <?php
 /**
  * Excel-Export eines Rennens (.xlsx): Info, Teilnehmer (mit ID und Zeit-Spalte für den Import),
- * Einzel-, Mannschafts- und Familienwertung. Für Administratoren und Auswerter.
+ * Einzelwertung (Ski), Snowboard, Mannschafts- und Familienwertung. Für Administratoren und Auswerter.
  */
 declare(strict_types=1);
 
@@ -51,41 +51,49 @@ $info->getColumnDimension('B')->setWidth(90);
 /* ---------- Blatt Teilnehmer (für den Import) ---------- */
 $sh = $ss->createSheet();
 $sh->setTitle('Teilnehmer');
-$titel = ['ID', 'Nachname', 'Vorname', 'Jahrgang', 'Kategorie', 'Klasse', 'Mannschaft', 'Familie', 'E-Mail', 'Zeit', 'Nenngeld'];
+$titel = ['ID', 'Nachname', 'Vorname', 'Jahrgang', 'Kategorie', 'Ski/Snowboard', 'Klasse', 'Mannschaft', 'Familie', 'E-Mail', 'Zeit', 'Nenngeld'];
 excel_kopf($sh, $titel);
 $row = 2;
 foreach ($teilnehmer as $t) {
     excel_zeile($sh, $row++, [
-        (int) $t['id'], $t['nachname'], $t['vorname'], (int) $t['geburtsjahr'], $t['kategorie'], $t['klasse'],
+        (int) $t['id'], $t['nachname'], $t['vorname'], (int) $t['geburtsjahr'], $t['kategorie'], SPORTGERAET_TEXT[$t['sportgeraet']] ?? '', $t['klasse'],
         $t['mannschaft'] ?? '', (int) $t['familienwertung'] === 1 ? (string) $t['familie'] : '', $t['email'],
         zeit_text($t['zeit'], $t['status']),
         (nenngeld_bezahlt($t) ? 'bezahlt' : 'offen') . (!empty($t['mannschaft_id']) ? ' (Mannschaft)' : ''),
     ]);
 }
 $letzte = max(2, $row - 1);
-// Zeit-Spalte als Text, damit Excel "0:58,42" nicht in eine Uhrzeit umwandelt
-$sh->getStyle('J2:J' . ($letzte + 200))->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_TEXT);
-$sh->getStyle('J1:J' . $letzte)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFFFF6DB');
-$sh->getStyle('J1')->getFill()->getStartColor()->setARGB('FFE6C96A');
-$sh->getColumnDimension('J')->setAutoSize(false);
-$sh->getColumnDimension('J')->setWidth(12);
-$sh->setAutoFilter('A1:K' . $letzte);
+// Zeit-Spalte (K) als Text, damit Excel "0:58,42" nicht in eine Uhrzeit umwandelt.
+// Der Import sucht die Spalten "ID" und "Zeit" über die Überschrift, nicht über den Buchstaben.
+$sh->getStyle('K2:K' . ($letzte + 200))->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_TEXT);
+$sh->getStyle('K1:K' . $letzte)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFFFF6DB');
+$sh->getStyle('K1')->getFill()->getStartColor()->setARGB('FFE6C96A');
+$sh->getColumnDimension('K')->setAutoSize(false);
+$sh->getColumnDimension('K')->setWidth(12);
+$sh->setAutoFilter('A1:L' . $letzte);
 
-/* ---------- Blatt Einzelwertung ---------- */
-$ew = einzelwertung($teilnehmer);
-$sh = $ss->createSheet();
-$sh->setTitle('Einzelwertung');
-excel_kopf($sh, ['Klasse', 'Rang', 'Nachname', 'Vorname', 'Jahrgang', 'Mannschaft', 'Zeit']);
-$row = 2;
-foreach ($ew['gruppen'] as $gruppe => $rows) {
-    foreach ($rows as $t) {
-        excel_zeile($sh, $row++, [$gruppe, (int) $t['rang'], $t['nachname'], $t['vorname'], (int) $t['geburtsjahr'], $t['mannschaft'] ?? '', zeit_format($t['zeit'])]);
+/* ---------- Blätter Einzelwertung (Ski) und Snowboard ---------- */
+$einzelBlatt = function (string $titel, array $liste) use ($ss): void {
+    $ew = einzelwertung($liste);
+    $sh = $ss->createSheet();
+    $sh->setTitle($titel);
+    excel_kopf($sh, ['Klasse', 'Rang', 'Nachname', 'Vorname', 'Jahrgang', 'Mannschaft', 'Zeit']);
+    $row = 2;
+    foreach ($ew['gruppen'] as $gruppe => $rows) {
+        foreach ($rows as $t) {
+            excel_zeile($sh, $row++, [$gruppe, (int) $t['rang'], $t['nachname'], $t['vorname'], (int) $t['geburtsjahr'], $t['mannschaft'] ?? '', zeit_format($t['zeit'])]);
+        }
     }
-}
-foreach ($ew['ohne_zeit'] as $t) {
-    if (($t['status'] ?? null) !== null) {
-        excel_zeile($sh, $row++, [$t['klasse'] . ' ' . ($t['kategorie'] === 'w' ? 'weiblich' : 'männlich'), '', $t['nachname'], $t['vorname'], (int) $t['geburtsjahr'], $t['mannschaft'] ?? '', $t['status']]);
+    foreach ($ew['ohne_zeit'] as $t) {
+        if (($t['status'] ?? null) !== null) {
+            excel_zeile($sh, $row++, [$t['klasse'] . ' ' . ($t['kategorie'] === 'w' ? 'weiblich' : 'männlich'), '', $t['nachname'], $t['vorname'], (int) $t['geburtsjahr'], $t['mannschaft'] ?? '', $t['status']]);
+        }
     }
+};
+$snowboarder = array_filter($teilnehmer, 'ist_snowboard');
+$einzelBlatt('Einzelwertung', array_filter($teilnehmer, fn($t) => !ist_snowboard($t)));
+if (mit_snowboard($rennen) || $snowboarder) {
+    $einzelBlatt('Snowboard', $snowboarder);
 }
 
 /* ---------- Blätter Mannschafts- und Familienwertung ---------- */

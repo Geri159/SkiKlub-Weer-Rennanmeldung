@@ -25,6 +25,7 @@ if ($rennen) {
 $w = $rennen ?? [
     'name' => '', 'datum' => '', 'startzeit' => '', 'ort' => '', 'anmeldestart' => '', 'anmeldeschluss' => '', 'typ' => 'kombi',
     'mannschaft_groesse' => 4, 'mannschaft_wertung' => 3, 'familie_wertung' => 2, 'familienwertung_aktiv' => 1,
+    'snowboard_aktiv' => 0, 'snowboard_mannschaft' => 1, 'snowboard_familie' => 1,
 ];
 // Anmeldestart und -schluss stehen in der DB als "Y-m-d H:i:s"; im Formular Datum und Uhrzeit getrennt.
 $schluss = (string) ($w['anmeldeschluss'] ?? '');
@@ -63,6 +64,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'mannschaft_wertung' => (int) ($_POST['mannschaft_wertung'] ?? 3),
         'familie_wertung'    => (int) ($_POST['familie_wertung'] ?? 2),
         'familienwertung_aktiv' => !empty($_POST['familienwertung_aktiv']) ? 1 : 0,
+        'snowboard_aktiv'      => !empty($_POST['snowboard_aktiv']) ? 1 : 0,
+        'snowboard_mannschaft' => !empty($_POST['snowboard_mannschaft']) ? 1 : 0,
+        'snowboard_familie'    => !empty($_POST['snowboard_familie']) ? 1 : 0,
     ];
 
     $istDatum = fn(string $d) => (bool) preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) && checkdate((int) substr($d, 5, 2), (int) substr($d, 8, 2), (int) substr($d, 0, 4));
@@ -129,18 +133,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $w['name'], $w['datum'], $w['startzeit'] !== '' ? $w['startzeit'] . ':00' : null, $w['ort'],
             $w['anmeldestart'] !== '' ? $w['anmeldestart'] : null, $w['anmeldeschluss'] !== '' ? $w['anmeldeschluss'] : null, $w['typ'],
             $w['mannschaft_groesse'], $w['mannschaft_wertung'], $w['familie_wertung'], $w['familienwertung_aktiv'],
+            $w['snowboard_aktiv'], $w['snowboard_mannschaft'], $w['snowboard_familie'],
         ];
         if ($rennen) {
             db()->prepare(
                 'UPDATE rennen SET name = ?, datum = ?, startzeit = ?, ort = ?, anmeldestart = ?, anmeldeschluss = ?, typ = ?,
-                        mannschaft_groesse = ?, mannschaft_wertung = ?, familie_wertung = ?, familienwertung_aktiv = ?
+                        mannschaft_groesse = ?, mannschaft_wertung = ?, familie_wertung = ?, familienwertung_aktiv = ?,
+                        snowboard_aktiv = ?, snowboard_mannschaft = ?, snowboard_familie = ?
                   WHERE id = ?'
             )->execute([...$werte, $id]);
             flash_set('ok', 'Rennen gespeichert.');
         } else {
             db()->prepare(
-                'INSERT INTO rennen (name, datum, startzeit, ort, anmeldestart, anmeldeschluss, typ, mannschaft_groesse, mannschaft_wertung, familie_wertung, familienwertung_aktiv)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                'INSERT INTO rennen (name, datum, startzeit, ort, anmeldestart, anmeldeschluss, typ, mannschaft_groesse, mannschaft_wertung, familie_wertung, familienwertung_aktiv,
+                                     snowboard_aktiv, snowboard_mannschaft, snowboard_familie)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
             )->execute($werte);
             $id = (int) db()->lastInsertId();
             klassen_aus_vorlage($id);
@@ -188,6 +195,11 @@ admin_kopf($rennen ? 'Rennen bearbeiten' : 'Neues Rennen', $user, 'rennen');
         <label class="feld">Davon gewertet (beste Zeiten)<input class="eingabe" type="number" min="1" max="10" name="mannschaft_wertung" value="<?= (int) $w['mannschaft_wertung'] ?>"></label>
         <label class="haekchen" style="align-self:end;min-height:44px;align-items:center"><input type="checkbox" name="familienwertung_aktiv" value="1"<?= (int) $w['familienwertung_aktiv'] === 1 ? ' checked' : '' ?>> Familienwertung bei diesem Rennen</label>
         <label class="feld">Familienwertung: gewertete Zeiten<input class="eingabe" type="number" min="1" max="10" name="familie_wertung" value="<?= (int) $w['familie_wertung'] ?>"></label>
+        <div class="snowboard ganz">
+          <label class="haekchen"><input type="checkbox" name="snowboard_aktiv" value="1"<?= (int) $w['snowboard_aktiv'] === 1 ? ' checked' : '' ?>> <span><strong>Snowboard anbieten</strong><br><span class="klein">Auswahl Ski/Snowboard im Formular; Snowboarder ohne Klasse, Wertung nur weiblich/männlich</span></span></label>
+          <label class="haekchen"><input type="checkbox" name="snowboard_mannschaft" value="1"<?= (int) $w['snowboard_mannschaft'] === 1 ? ' checked' : '' ?>> Snowboarder dürfen in Mannschaften fahren</label>
+          <label class="haekchen"><input type="checkbox" name="snowboard_familie" value="1"<?= (int) $w['snowboard_familie'] === 1 ? ' checked' : '' ?>> Snowboarder zählen zur Familienwertung</label>
+        </div>
       </div>
     </fieldset>
     <fieldset class="block">
