@@ -133,10 +133,11 @@ admin_kopf('Rennen', $user, 'rennen');
     <div class="rennen-kopf">
       <h2><?= e($rennen['name']) ?></h2>
       <div class="hinweis">
-        <?= e(datum_format($rennen['datum'])) ?> · <?= e($rennen['ort']) ?> · <?= e(RENNART_TEXT[$rennen['typ']] ?? '') ?>
+        <?= e(renntermin_text($rennen)) ?> · <?= e($rennen['ort']) ?> · <?= e(RENNART_TEXT[$rennen['typ']] ?? '') ?>
         <?php if ($rennen['typ'] !== 'einzel'): ?>(<?= (int) $rennen['mannschaft_groesse'] ?> Fahrer, <?= (int) $rennen['mannschaft_wertung'] ?> gewertet)<?php endif; ?>
         · <?= mit_familienwertung($rennen) ? 'mit Familienwertung' : 'ohne Familienwertung' ?>
-        · Anmeldeschluss <?= e(datum_format($rennen['anmeldeschluss'] ?: $rennen['datum'])) ?>
+        <?php if (anmeldestart_text($rennen) !== ''): ?>· Anmeldestart <?= e(anmeldestart_text($rennen)) ?><?php endif; ?>
+        · Anmeldeschluss <?= e(anmeldeschluss_text($rennen)) ?>
       </div>
       <?php
         $einzel = array_filter($teilnehmer, fn($t) => empty($t['mannschaft_id']));
@@ -229,7 +230,7 @@ admin_kopf('Rennen', $user, 'rennen');
                 <?php endif; ?>
               </td>
               <?php if ($admin): ?>
-              <td class="aktion"><?= post_button('index.php', ['aktion' => 'teilnehmer_loeschen', 'rennen' => $rennen['id'], 'id' => $t['id'], 'tab' => 'tn'],
+              <td class="aktion"><a class="btn-icon bearbeiten" href="anmeldung.php?teilnehmer=<?= (int) $t['id'] ?>" title="<?= e("{$t['vorname']} {$t['nachname']} bearbeiten") ?>" aria-label="<?= e("{$t['vorname']} {$t['nachname']} bearbeiten") ?>"><?= ICON_BEARBEITEN ?></a><?= post_button('index.php', ['aktion' => 'teilnehmer_loeschen', 'rennen' => $rennen['id'], 'id' => $t['id'], 'tab' => 'tn'],
                   "{$t['vorname']} {$t['nachname']} löschen", 'btn-icon',
                   $t['mannschaft'] ? "{$t['vorname']} {$t['nachname']} löschen? Die Mannschaft „{$t['mannschaft']}“ hat danach eine Person weniger."
                                    : "{$t['vorname']} {$t['nachname']} wirklich löschen?", ICON_LOESCHEN) ?></td>
@@ -264,7 +265,7 @@ admin_kopf('Rennen', $user, 'rennen');
                   ? nenngeld_knopf('mannschaft', $mannschaftIds[$g['name']], (int) $rennen['id'], $mannschaftBezahlt[$g['name']], 'Mannschaft ' . $g['name']) : '' ?></td>
               <?php endif; ?>
               <?php if ($admin && $tab === 'team'): ?>
-              <td class="aktion"><?= isset($mannschaftIds[$g['name']]) ? post_button('index.php', ['aktion' => 'mannschaft_loeschen', 'rennen' => $rennen['id'], 'id' => $mannschaftIds[$g['name']], 'tab' => 'team'],
+              <td class="aktion"><?php if (isset($mannschaftIds[$g['name']])): ?><a class="btn-icon bearbeiten" href="anmeldung.php?mannschaft=<?= $mannschaftIds[$g['name']] ?>" title="<?= e("Mannschaft {$g['name']} bearbeiten") ?>" aria-label="<?= e("Mannschaft {$g['name']} bearbeiten") ?>"><?= ICON_BEARBEITEN ?></a><?php endif; ?><?= isset($mannschaftIds[$g['name']]) ? post_button('index.php', ['aktion' => 'mannschaft_loeschen', 'rennen' => $rennen['id'], 'id' => $mannschaftIds[$g['name']], 'tab' => 'team'],
                   "Mannschaft {$g['name']} löschen", 'btn-icon', "Mannschaft „{$g['name']}“ mit allen Mitgliedern löschen?", ICON_LOESCHEN) : '' ?></td>
               <?php endif; ?>
             </tr>

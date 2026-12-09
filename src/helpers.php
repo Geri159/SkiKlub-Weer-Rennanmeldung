@@ -411,11 +411,69 @@ function klassen_aus_vorlage(int $rennenId): void
     )->execute([$rennenId]);
 }
 
-/** Ist die Anmeldung für dieses Rennen noch offen? */
-function anmeldung_offen(array $rennen): bool
+/** Uhrzeit "HH:MM[:SS]" als "10:00"; leer bei keiner Uhrzeit. */
+function uhrzeit_format(?string $zeit): string
 {
-    $schluss = $rennen['anmeldeschluss'] ?: $rennen['datum'];
-    return date('Y-m-d') <= $schluss;
+    if ($zeit === null || !preg_match('/^(\d{1,2}):(\d{2})/', $zeit, $m)) {
+        return '';
+    }
+    return sprintf('%02d:%s', (int) $m[1], $m[2]);
+}
+
+/** Renndatum mit Startzeit, z. B. "23.01.2027, Start 10:00 Uhr". */
+function renntermin_text(array $rennen): string
+{
+    $start = uhrzeit_format($rennen['startzeit'] ?? null);
+    return datum_format($rennen['datum']) . ($start !== '' ? ", Start {$start} Uhr" : '');
+}
+
+/**
+ * Zeitpunkt des Anmeldeschlusses als "Y-m-d H:i:s" (Ortszeit, Zeitzone aus app.timezone).
+ * Ohne Eintrag: bis zum Rennbeginn (Datum + Startzeit), ohne Startzeit bis Ende des Renntags.
+ * Ein reines Datum (alter Stand vor Migration 004) gilt bis Ende des Tages.
+ */
+function anmeldeschluss(array $rennen): string
+{
+    $schluss = (string) ($rennen['anmeldeschluss'] ?? '');
+    if ($schluss !== '') {
+        return strlen($schluss) === 10 ? $schluss . ' 23:59:59' : substr($schluss, 0, 19);
+    }
+    $start = uhrzeit_format($rennen['startzeit'] ?? null);
+    return $rennen['datum'] . ($start !== '' ? " {$start}:00" : ' 23:59:59');
+}
+
+/** Anmeldeschluss zum Anzeigen, z. B. "20.01.2027, 18:00 Uhr". */
+function anmeldeschluss_text(array $rennen): string
+{
+    $s = anmeldeschluss($rennen);
+    return datum_format(substr($s, 0, 10)) . ', ' . substr($s, 11, 5) . ' Uhr';
+}
+
+/** Anmeldestart zum Anzeigen, z. B. "01.12.2026, 08:00 Uhr"; leer = sofort offen. */
+function anmeldestart_text(array $rennen): string
+{
+    $s = (string) ($rennen['anmeldestart'] ?? '');
+    return $s === '' ? '' : datum_format(substr($s, 0, 10)) . ', ' . substr($s, 11, 5) . ' Uhr';
+}
+
+/**
+ * Stand der Online-Anmeldung: 'bald' (vor dem Anmeldestart), 'offen' oder 'zu' (nach dem Anmeldeschluss).
+ * $jetzt nur für Tests ("Y-m-d H:i:s").
+ */
+function anmeldung_status(array $rennen, ?string $jetzt = null): string
+{
+    $jetzt ??= date('Y-m-d H:i:s');
+    $start = (string) ($rennen['anmeldestart'] ?? '');
+    if ($start !== '' && $jetzt < substr($start, 0, 19)) {
+        return 'bald';
+    }
+    return $jetzt <= anmeldeschluss($rennen) ? 'offen' : 'zu';
+}
+
+/** Ist die Anmeldung für dieses Rennen jetzt offen (nach dem Start, vor dem Schluss)? */
+function anmeldung_offen(array $rennen, ?string $jetzt = null): bool
+{
+    return anmeldung_status($rennen, $jetzt) === 'offen';
 }
 
 /** Hat das Rennen eine Familienwertung? */

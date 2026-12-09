@@ -4,6 +4,15 @@ Neueste Version oben. Format: [Keep a Changelog](https://keepachangelog.com/de/1
 Versionsnummern nach dem Schema Haupt.Neben.Korrektur.
 
 ## [Unveröffentlicht]
+### Neu
+- Startzeit je Rennen; angezeigt auf Rennübersicht, Anmeldeseite, Startliste, Ergebnissen, in der Bestätigungsmail und im Export
+- Anmeldestart (Datum + Uhrzeit): erst ab dann ist die Online-Anmeldung offen; davor „Anmeldung ab …“
+- Anmeldeschluss mit Uhrzeit (bisher nur Datum); ohne Eintrag gilt er bis zum Rennbeginn; vor dem Start und nach dem Schluss speichert der Server keine Anmeldung
+- Verwaltung: Anmeldungen korrigieren (nur Administratoren) – Person (Name, Jahrgang, Kategorie, E-Mail, Familie) und Mannschaft (Name, E-Mail Ansprechperson), auch nach dem Anmeldeschluss; Änderungen in `logs/app.log`
+- `sql/migration_004_startzeit_nennschluss.sql` (bestehende Anmeldeschlüsse gelten weiter bis 23:59 Uhr)
+- Tests für Anmeldestart/-schluss, Startzeit und Prüfung der Personendaten
+### Geändert
+- Prüfung der Personendaten von `anmelden.php` nach `src/anmeldung.php` verschoben (gemeinsam mit der Verwaltung)
 ### Geändert
 - Verwaltung: gut sichtbarer Button „← Zur Anmeldeseite“ im Kopf (auch auf der Login-Seite), um die Verwaltung zu verlassen
 - Logo verlinkt auf die Vereins-Homepage (`app.homepage_url`, ohne Eintrag https://www.skweer.at/), jetzt auch in der Verwaltung; öffnet mit `target="_top"` (iframe-tauglich)

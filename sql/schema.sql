@@ -18,8 +18,10 @@ CREATE TABLE rennen (
     id                          INT UNSIGNED      NOT NULL AUTO_INCREMENT,
     name                        VARCHAR(150)      NOT NULL,
     datum                       DATE              NOT NULL,
+    startzeit                   TIME              NULL,
     ort                         VARCHAR(150)      NOT NULL DEFAULT '',
-    anmeldeschluss              DATE              NULL,
+    anmeldestart                DATETIME          NULL,   -- Freischaltung der Anmeldung; NULL = sofort
+    anmeldeschluss              DATETIME          NULL,   -- Nennschluss mit Uhrzeit; NULL = bis Rennbeginn
     typ                         ENUM('einzel','team','kombi') NOT NULL DEFAULT 'kombi',
     mannschaft_groesse          TINYINT UNSIGNED  NOT NULL DEFAULT 4,
     mannschaft_wertung          TINYINT UNSIGNED  NOT NULL DEFAULT 3,

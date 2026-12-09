@@ -36,7 +36,7 @@ seite_kopf('Ergebnisse ' . $rennen['name']);
 ?>
 <p><a class="btn2" href="index.php">← Zur Rennübersicht</a></p>
 <h1>Ergebnisse: <?= e($rennen['name']) ?></h1>
-<p class="hinweis"><?= e(datum_format($rennen['datum'])) ?> · <?= e($rennen['ort']) ?></p>
+<p class="hinweis"><?= e(renntermin_text($rennen)) ?> · <?= e($rennen['ort']) ?></p>
 
 <nav class="reiter" aria-label="Wertung">
   <?php foreach ($tabs as $k => $label): ?>
