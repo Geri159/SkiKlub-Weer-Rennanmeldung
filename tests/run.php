@@ -207,5 +207,8 @@ pruefe('Tippfehler = Fehler', $imp[2]['ok'], false);
 pruefe('unbekannte ID = Fehler', [$imp[3]['ok'], $imp[3]['meldung']], [false, 'ID 999 gibt es bei diesem Rennen nicht']);
 pruefe('doppelte ID = Fehler', $imp[4]['ok'], false);
 
+echo "\nDatenschutz\n";
+pruefe('ohne datenschutz_url eigene Seite', datenschutz_link(), 'datenschutz.php');
+
 echo "\n" . ($fehler === 0 ? "bestanden ($anzahl Prüfungen)" : "fehlgeschlagen ($fehler von $anzahl)") . "\n";
 exit($fehler === 0 ? 0 : 1);

@@ -28,7 +28,7 @@ Er arbeitet am **Windows-Laptop (PowerShell)** und auf der Test-VM per `ssh test
 ## Aufbau
 | Pfad | Inhalt |
 |---|---|
-| `public/` | DocumentRoot. `index.php` (Rennübersicht), `anmelden.php`, `danke.php`, `startliste.php`, `ergebnisse.php`, `status.php` (nur bei debug) |
+| `public/` | DocumentRoot. `index.php` (Rennübersicht), `anmelden.php`, `danke.php`, `startliste.php`, `ergebnisse.php`, `datenschutz.php` (Angaben aus `verein` in config), `status.php` (nur bei debug) |
 | `public/admin/` | Verwaltung: `login`, `logout`, `index` (Rennen/Teilnehmer/Wertungen), `rennen` (anlegen/bearbeiten/löschen), `anmeldung` (Person/Mannschaft korrigieren), `benutzer`, `passwort`, `klassen` (Vorlage bzw. `?rennen=ID`), `export`, `import`, `sicherung` |
 | `public/app_root.php` | Pfad zum App-Ordner (beim Hoster anpassbar, wenn `src/` außerhalb des Web-Ordners liegt) |
 | `src/bootstrap.php` | Config laden, `cfg()`, Fehleranzeige, Autoload, Sicherheits-Header, lädt alle Module |
@@ -44,7 +44,7 @@ Er arbeitet am **Windows-Laptop (PowerShell)** und auf der Test-VM per `ssh test
 | `tools/create_admin.php` | Admin anlegen (CLI) |
 | `tools/update-rennanmeldung.ps1` | Update der Test-VM: pull, Tests, scp, Rechte (`-Composer`, `-OhnePull`) |
 | `tests/run.php` | Automatische Tests der Fachlogik: `php tests/run.php` |
-| `docs/` | `testumgebung.md`, `entscheidungen.md`, `bedienung.md` |
+| `docs/` | `testumgebung.md`, `entscheidungen.md`, `bedienung.md`, `datenschutz-homepage.md` (Vorlage für Siquando) |
 | `config.example.php` | Vorlage; echte `config.php` nie ins Repo |
 
 Datenbank: `rennen`, `mannschaft`, `teilnehmer`, `benutzer`, `login_fehlversuch`, `klasse_vorlage`, `rennen_klasse`.
@@ -110,7 +110,8 @@ Datenbank: `rennen`, `mannschaft`, `teilnehmer`, `benutzer`, `login_fehlversuch`
 
 ## Offen
 - Excel-Export/-Import und Datensicherung auf der Test-VM durchtesten.
-- Mit dem Verein klären: Klassen und Jahrgänge (Startwerte in `schema.sql` sind ein Beispiel), Wertungsregeln, Einwilligungstext + Link Datenschutzerklärung.
+- Mit dem Verein klären: Klassen und Jahrgänge (Startwerte in `schema.sql` sind ein Beispiel), Wertungsregeln, Einwilligungstext.
+- Datenschutz: Verein prüft Text von `datenschutz.php` und `docs/datenschutz-homepage.md`, trägt ZVR/Anschrift/Kontakt ein (`verein` in config) und legt die Speicherdauer fest (Löschen alter E-Mail-Adressen gibt es noch nicht als Funktion).
 - Hoster klären: Web-Ordner/Ordner außerhalb, PHP-Version (8.3 empfohlen), `mail()` oder SMTP nötig, HTTPS.
 - Bei iframe-Einbindung: automatische Höhe (postMessage) noch einbauen.
 - Bedienungsanleitung für den Verein (mit Screenshots, als PDF), wenn alles fertig ist.

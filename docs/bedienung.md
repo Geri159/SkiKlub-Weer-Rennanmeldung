@@ -80,3 +80,12 @@ Die Klasse ergibt sich aus dem Jahrgang nach einer Tabelle (z. B. Schüler: Jahr
 - **Mannschaft:** Im Reiter „Mannschaftswertung“ je Mannschaft abhaken; in der Teilnehmerliste steht dann bei allen Mitgliedern „bezahlt (Mannschaft)“.
 - Zurücksetzen: auf „✓ bezahlt“ klicken (mit Rückfrage). Oben beim Rennen steht, wie viele Einzel und Mannschaften bezahlt haben.
 - Mit „Nenngeld“ im Suchfeld bzw. Klick auf den Spaltenkopf sortieren lassen sich offene Zahlungen schnell finden.
+
+## Datenschutz
+
+Die Seite **Datenschutz** (Link unten auf jeder öffentlichen Seite, `datenschutz.php`) nimmt Vereinsname, Anschrift, ZVR-Zahl,
+Vertretung, E-Mail, Hoster und Speicherdauer aus `config.php` (Abschnitt `verein`). Fehlende Angaben stehen gelb als
+„[bitte eintragen]“ auf der Seite. Hat der Verein später eine eigene Datenschutzseite auf der Homepage, deren Adresse in
+`app.datenschutz_url` eintragen; leer = `datenschutz.php`.
+
+Widerruft jemand die Einwilligung zur Veröffentlichung: in der Verwaltung beim Rennen die Person (Papierkorb) löschen.

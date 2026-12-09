@@ -5,6 +5,10 @@ Versionsnummern nach dem Schema Haupt.Neben.Korrektur.
 
 ## [Unveröffentlicht]
 ### Neu
+- Datenschutzerklärung der Anmeldung (`datenschutz.php`); Vereinsangaben in `config.php` unter `verein` (leere Felder sichtbar als „[bitte eintragen]“); Link „Datenschutz“ in der Fußzeile aller öffentlichen Seiten
+- `app.datenschutz_url` leer = eigene Seite `datenschutz.php` (Helfer `datenschutz_link()`)
+- Vorlage für eine Datenschutzseite der ganzen Homepage in Siquando: `docs/datenschutz-homepage.md`
+- Fehlgeschlagene Login-Versuche (mit IP-Adresse) werden nach einem Tag gelöscht
 - Startzeit je Rennen; angezeigt auf Rennübersicht, Anmeldeseite, Startliste, Ergebnissen, in der Bestätigungsmail und im Export
 - Anmeldestart (Datum + Uhrzeit): erst ab dann ist die Online-Anmeldung offen; davor „Anmeldung ab …“
 - Anmeldeschluss mit Uhrzeit (bisher nur Datum); ohne Eintrag gilt er bis zum Rennbeginn; vor dem Start und nach dem Schluss speichert der Server keine Anmeldung

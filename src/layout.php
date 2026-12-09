@@ -41,9 +41,12 @@ function seite_kopf(string $titel): void
 function seite_fuss(): void
 {
     ?>
+<p class="fusszeile">
+  <a href="<?= e(datenschutz_link()) ?>">Datenschutz</a>
 <?php if (cfg('app.verwaltung_link', true)): ?>
-<p class="fusszeile"><a href="admin/" target="_top">Verwaltung</a></p>
+  · <a href="admin/" target="_top">Verwaltung</a>
 <?php endif; ?>
+</p>
 </main>
 </body>
 </html>
