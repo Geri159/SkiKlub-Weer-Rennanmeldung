@@ -7,9 +7,9 @@ declare(strict_types=1);
 require (require __DIR__ . '/../app_root.php') . '/src/bootstrap.php';
 
 $user = require_login();
-$admin = $user['rolle'] === 'admin';
+$rennenVerwalten = darf_rennen_verwalten($user); // Administrator oder Rennleiter
 
-/* ---------- Aktionen (nur POST; Nenngeld alle Rollen, sonst nur Administrator) ---------- */
+/* ---------- Aktionen (nur POST; Nenngeld alle Rollen, sonst nur Administrator und Rennleiter) ---------- */
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
@@ -32,7 +32,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect($zurueck . '#' . ($tabelle === 'mannschaft' ? 'm' : 't') . (int) ($_POST['id'] ?? 0));
     }
 
-    if (!$admin) {
+    if (!$rennenVerwalten) {
         flash_set('fehler', 'Dafür fehlen die Rechte.');
         redirect($zurueck);
     }
@@ -107,7 +107,7 @@ admin_kopf('Rennen', $user, 'rennen');
 ?>
 <div class="kopfzeile">
   <h1>Rennen</h1>
-  <?php if ($admin): ?><a class="btn" href="rennen.php">+ Neues Rennen</a><?php endif; ?>
+  <?php if ($rennenVerwalten): ?><a class="btn" href="rennen.php">+ Neues Rennen</a><?php endif; ?>
 </div>
 
 <?php if (!$alleRennen): ?>
@@ -152,13 +152,13 @@ admin_kopf('Rennen', $user, 'rennen');
     <div class="werkzeugleiste">
       <div class="gruppe-links">
         <span class="status-veroeff <?= $veroeff ? 'ja' : 'nein' ?>"><?= $veroeff ? '● Ergebnisse veröffentlicht' : '○ Ergebnisse nicht veröffentlicht' ?></span>
-        <?php if ($admin): ?>
+        <?php if ($rennenVerwalten): ?>
           <?= post_button('index.php', ['aktion' => 'veroeffentlichen', 'rennen' => $rennen['id'], 'wert' => $veroeff ? 0 : 1, 'tab' => $tab],
               $veroeff ? 'Zurückziehen' : 'Veröffentlichen', $veroeff ? 'btn2' : 'btn') ?>
         <?php endif; ?>
       </div>
       <div class="gruppe-rechts">
-        <?php if ($admin): ?>
+        <?php if ($rennenVerwalten): ?>
           <a class="btn2" href="rennen.php?id=<?= (int) $rennen['id'] ?>">Bearbeiten</a>
           <a class="btn2" href="klassen.php?rennen=<?= (int) $rennen['id'] ?>">Klassen</a>
         <?php endif; ?>
@@ -175,7 +175,7 @@ admin_kopf('Rennen', $user, 'rennen');
     <?php if ($ohneKlasse): ?>
       <div class="meldung" style="background:#FFF6DB;border:1px solid #E6C96A;color:#5C4500;margin-top:12px">
         <?= $ohneKlasse ?> Person(en) passen in keine Klasse (Klasse „–“).
-        <?php if ($admin): ?><a href="klassen.php?rennen=<?= (int) $rennen['id'] ?>">Klassen dieses Rennens prüfen</a><?php endif; ?>
+        <?php if ($rennenVerwalten): ?><a href="klassen.php?rennen=<?= (int) $rennen['id'] ?>">Klassen dieses Rennens prüfen</a><?php endif; ?>
       </div>
     <?php endif; ?>
 
@@ -205,7 +205,7 @@ admin_kopf('Rennen', $user, 'rennen');
             <?php if (mit_familienwertung($rennen)): ?><th data-typ="text">Familie</th><?php endif; ?>
             <th data-typ="zahl" class="zahl">Zeit</th>
             <th data-typ="text">Nenngeld</th>
-            <?php if ($admin): ?><th class="ohne-sort"><span class="sr-only">Aktion</span></th><?php endif; ?>
+            <?php if ($rennenVerwalten): ?><th class="ohne-sort"><span class="sr-only">Aktion</span></th><?php endif; ?>
           </tr></thead>
           <tbody>
           <?php foreach ($teilnehmer as $t):
@@ -230,7 +230,7 @@ admin_kopf('Rennen', $user, 'rennen');
                   <?= nenngeld_knopf('teilnehmer', (int) $t['id'], (int) $rennen['id'], nenngeld_bezahlt($t), $t['vorname'] . ' ' . $t['nachname']) ?>
                 <?php endif; ?>
               </td>
-              <?php if ($admin): ?>
+              <?php if ($rennenVerwalten): ?>
               <td class="aktion"><a class="btn-icon bearbeiten" href="anmeldung.php?teilnehmer=<?= (int) $t['id'] ?>" title="<?= e("{$t['vorname']} {$t['nachname']} bearbeiten") ?>" aria-label="<?= e("{$t['vorname']} {$t['nachname']} bearbeiten") ?>"><?= ICON_BEARBEITEN ?></a><?= post_button('index.php', ['aktion' => 'teilnehmer_loeschen', 'rennen' => $rennen['id'], 'id' => $t['id'], 'tab' => 'tn'],
                   "{$t['vorname']} {$t['nachname']} löschen", 'btn-icon',
                   $t['mannschaft'] ? "{$t['vorname']} {$t['nachname']} löschen? Die Mannschaft „{$t['mannschaft']}“ hat danach eine Person weniger."
@@ -253,7 +253,7 @@ admin_kopf('Rennen', $user, 'rennen');
       <?php else: ?>
       <div class="tabelle-box">
         <table class="liste streifen">
-          <thead><tr><th>Rang</th><th><?= $tab === 'team' ? 'Mannschaft' : 'Familie' ?></th><th>Mitglieder (Zeit)</th><th class="zahl">Summe</th><?php if ($tab === 'team'): ?><th>Nenngeld</th><?php endif; ?><?php if ($admin && $tab === 'team'): ?><th></th><?php endif; ?></tr></thead>
+          <thead><tr><th>Rang</th><th><?= $tab === 'team' ? 'Mannschaft' : 'Familie' ?></th><th>Mitglieder (Zeit)</th><th class="zahl">Summe</th><?php if ($tab === 'team'): ?><th>Nenngeld</th><?php endif; ?><?php if ($rennenVerwalten && $tab === 'team'): ?><th></th><?php endif; ?></tr></thead>
           <tbody>
           <?php foreach ($liste as $g): ?>
             <tr>
@@ -265,7 +265,7 @@ admin_kopf('Rennen', $user, 'rennen');
               <td id="m<?= (int) ($mannschaftIds[$g['name']] ?? 0) ?>"><?= isset($mannschaftIds[$g['name']])
                   ? nenngeld_knopf('mannschaft', $mannschaftIds[$g['name']], (int) $rennen['id'], $mannschaftBezahlt[$g['name']], 'Mannschaft ' . $g['name']) : '' ?></td>
               <?php endif; ?>
-              <?php if ($admin && $tab === 'team'): ?>
+              <?php if ($rennenVerwalten && $tab === 'team'): ?>
               <td class="aktion"><?php if (isset($mannschaftIds[$g['name']])): ?><a class="btn-icon bearbeiten" href="anmeldung.php?mannschaft=<?= $mannschaftIds[$g['name']] ?>" title="<?= e("Mannschaft {$g['name']} bearbeiten") ?>" aria-label="<?= e("Mannschaft {$g['name']} bearbeiten") ?>"><?= ICON_BEARBEITEN ?></a><?php endif; ?><?= isset($mannschaftIds[$g['name']]) ? post_button('index.php', ['aktion' => 'mannschaft_loeschen', 'rennen' => $rennen['id'], 'id' => $mannschaftIds[$g['name']], 'tab' => 'team'],
                   "Mannschaft {$g['name']} löschen", 'btn-icon', "Mannschaft „{$g['name']}“ mit allen Mitgliedern löschen?", ICON_LOESCHEN) : '' ?></td>
               <?php endif; ?>

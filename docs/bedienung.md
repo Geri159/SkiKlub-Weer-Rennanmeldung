@@ -17,19 +17,19 @@ ohne Anmeldeschluss bis zum Rennbeginn (Datum + Startzeit). Doppelte Personen un
 
 ## Verwaltung (`/admin/`)
 
-| Funktion | Administrator | Auswerter |
-|---|---|---|
-| Rennen, Teilnehmer, Wertungen ansehen | ja | ja |
-| Excel exportieren, Zeiten importieren | ja | ja |
-| Nenngeld abhaken | ja | ja |
-| Rennen anlegen, bearbeiten, löschen | ja | – |
-| Anmeldungen korrigieren (Personen, Mannschaften) | ja | – |
-| Personen und Mannschaften löschen | ja | – |
-| Ergebnisse veröffentlichen | ja | – |
-| Benutzer verwalten | ja | – |
-| Klassen pflegen | ja | – |
-| Datensicherung herunterladen | ja | – |
-| Eigenes Passwort ändern | ja | ja |
+| Funktion | Administrator | Rennleiter | Auswerter |
+|---|---|---|---|
+| Rennen, Teilnehmer, Wertungen ansehen | ja | ja | ja |
+| Excel exportieren, Zeiten importieren | ja | ja | ja |
+| Nenngeld abhaken | ja | ja | ja |
+| Rennen anlegen, bearbeiten, löschen | ja | ja | – |
+| Anmeldungen korrigieren (Personen, Mannschaften) | ja | ja | – |
+| Personen und Mannschaften löschen | ja | ja | – |
+| Ergebnisse veröffentlichen | ja | ja | – |
+| Klassen pflegen | ja | ja | – |
+| Benutzer verwalten | ja | – | – |
+| Datensicherung herunterladen | ja | – | – |
+| Eigenes Passwort ändern | ja | ja | ja |
 
 - **Rennen bearbeiten:** Sind schon Anmeldungen da, bleiben bestehende Mannschaften bei einer Änderung von
   Rennart oder Mannschaftsgröße unverändert (Hinweis erscheint).

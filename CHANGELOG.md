@@ -5,6 +5,11 @@ Versionsnummern nach dem Schema Haupt.Neben.Korrektur.
 
 ## [Unveröffentlicht]
 ### Neu
+- Neue Rolle **Rennleiter** zwischen Auswerter und Administrator: darf alles rund um die Rennen (anlegen, bearbeiten, löschen,
+  Anmeldungen korrigieren und löschen, Klassen pflegen, Ergebnisse veröffentlichen, Export/Import, Nenngeld), aber keine Benutzer
+  verwalten und keine Datensicherung herunterladen
+- Benutzerverwaltung: Rolle per Auswahl (Administrator/Rennleiter/Auswerter) statt Umschalt-Knopf; `tools/create_admin.php --rennleiter`
+- `sql/migration_006_rolle_rennleiter.sql` (bestehende Benutzer behalten ihre Rolle)
 - Snowboard je Rennen anbieten („Snowboard anbieten“ beim Rennen): Auswahl Ski/Snowboard im Anmeldeformular; Snowboarder ohne
   Altersklasse, Wertung nur weiblich/männlich – eigener Reiter „Snowboard“ in den Ergebnissen, Klasse „Snowboard“ in Startliste
   und Verwaltung, Spalte „Ski/Snowboard“ und Blatt „Snowboard“ im Excel-Export, Spalte in der Datensicherung

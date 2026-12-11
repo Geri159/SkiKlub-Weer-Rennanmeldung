@@ -11,11 +11,11 @@
 | Rennart | Einzel, Mannschaft oder kombiniert pro Rennen | Anmeldeformular zeigt nur die passenden Möglichkeiten |
 | Wertung | Mannschaft und Familie: Summe der n besten Zeiten; weniger Zeiten = nicht gewertet; DNF/DNS/DSQ zählen nicht | einfache, nachvollziehbare Regel; n pro Rennen einstellbar |
 | Klassen | Tabelle Jahrgang von–bis → Klasse; Vorlage + Kopie je Rennen; live berechnet | Wunsch Verein (Einteilung nach Jahrgängen, vom Verein selbst pflegbar); Kopie je Rennen, damit Ergebnisse vergangener Saisonen nicht umgeschrieben werden |
-| Benutzer | global für alle Rennen; Rollen Administrator und Auswerter | Wunsch Verein |
+| Benutzer | global für alle Rennen; Rollen Administrator, Rennleiter (alles rund um Rennen, keine Benutzer, keine Datensicherung) und Auswerter | Wunsch Verein; Rennleiter seit 12/2026 |
 | Passwörter | `password_hash`, mind. 12 Zeichen; Sperre nach 5 Fehlversuchen in 15 Minuten | Schutz gegen Raten |
 | Zurücksetzen | Administrator setzt neues Passwort, kein Mail-Link | weniger Aufwand am Hosting, für wenige Vereinsleute ausreichend |
 | Datenschutz | Pflicht-Einwilligung zur Veröffentlichung in Ergebnislisten; öffentlich nur Name, Jahrgang, Klasse, Mannschaft, Zeit | DSGVO; E-Mail-Adressen nie öffentlich. Mit der Datenschutzerklärung des Vereins abgleichen |
-| Ergebnisse | erst nach Freigabe durch einen Administrator öffentlich | Auswerter können in Ruhe Zeiten eintragen |
+| Ergebnisse | erst nach Freigabe durch einen Administrator oder Rennleiter öffentlich | Auswerter können in Ruhe Zeiten eintragen |
 | Zeiten | Export mit ID-Spalte, Zeiten in Excel eintragen, Import mit Vorschau | Zuordnung über die ID statt über Namen |
 | Spam | CSRF-Token und unsichtbares Honeypot-Feld, kein Captcha | ohne externe Dienste und ohne Hürde für Menschen |
 | Testumgebung | eigene VM am Heimserver statt SQL Server am Laptop | gleiche Datenbank (MySQL) wie beim Hoster |

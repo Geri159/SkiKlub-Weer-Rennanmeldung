@@ -250,5 +250,13 @@ pruefe('doppelte ID = Fehler', $imp[4]['ok'], false);
 echo "\nDatenschutz\n";
 pruefe('ohne datenschutz_url eigene Seite', datenschutz_link(), 'datenschutz.php');
 
+echo "\nRollen\n";
+pruefe('Rennleiter darf Rennen verwalten', darf_rennen_verwalten(['rolle' => 'rennleiter']), true);
+pruefe('Administrator darf Rennen verwalten', darf_rennen_verwalten(['rolle' => 'admin']), true);
+pruefe('Auswerter darf Rennen nicht verwalten', darf_rennen_verwalten(['rolle' => 'auswerter']), false);
+pruefe('nicht angemeldet darf nichts', darf_rennen_verwalten(null), false);
+pruefe('Rollenname', rolle_name('rennleiter'), 'Rennleiter');
+pruefe('unbekannte Rolle → Auswerter', [rolle_aus_eingabe('chef'), rolle_aus_eingabe(null), rolle_aus_eingabe('rennleiter')], ['auswerter', 'auswerter', 'rennleiter']);
+
 echo "\n" . ($fehler === 0 ? "bestanden ($anzahl Prüfungen)" : "fehlgeschlagen ($fehler von $anzahl)") . "\n";
 exit($fehler === 0 ? 0 : 1);

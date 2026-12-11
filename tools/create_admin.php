@@ -5,6 +5,7 @@
  *
  *   php tools/create_admin.php                → fragt Name und Passwort, Rolle admin
  *   php tools/create_admin.php --auswerter    → Rolle Auswerter
+ *   php tools/create_admin.php --rennleiter   → Rolle Rennleiter
  *
  * Beim Hoster ohne SSH: siehe README, Abschnitt "Erster Administrator beim Hoster".
  */
@@ -17,7 +18,7 @@ if (PHP_SAPI !== 'cli') {
 
 require dirname(__DIR__) . '/src/bootstrap.php';
 
-$rolle = in_array('--auswerter', $argv, true) ? 'auswerter' : 'admin';
+$rolle = in_array('--auswerter', $argv, true) ? 'auswerter' : (in_array('--rennleiter', $argv, true) ? 'rennleiter' : 'admin');
 
 function frage(string $text, bool $versteckt = false): string
 {

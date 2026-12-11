@@ -40,7 +40,7 @@ Er arbeitet am **Windows-Laptop (PowerShell)** und auf der Test-VM per `ssh test
 | `src/layout.php`, `src/admin_layout.php` | Seitenrahmen; `post_button()` mit CSRF, Rückfrage, optional Icon |
 | `sql/schema.sql` | Neuaufbau – **löscht alle Tabellen**, nur für leere Datenbank |
 | `sql/testdaten.sql` | Erfundene Testdaten, nie beim Hoster |
-| `sql/migration_NNN_*.sql` | Änderungen für bestehende Datenbanken (001: Klassentabellen, 002: Familienwertung schaltbar, 003: Nenngeld, 004: Startzeit, Anmeldestart/-schluss mit Uhrzeit, 005: Snowboard) |
+| `sql/migration_NNN_*.sql` | Änderungen für bestehende Datenbanken (001: Klassentabellen, 002: Familienwertung schaltbar, 003: Nenngeld, 004: Startzeit, Anmeldestart/-schluss mit Uhrzeit, 005: Snowboard, 006: Rolle Rennleiter) |
 | `tools/create_admin.php` | Admin anlegen (CLI) |
 | `tools/update-rennanmeldung.ps1` | Update der Test-VM: pull, Tests, scp, Rechte (`-Composer`, `-OhnePull`) |
 | `tests/run.php` | Automatische Tests der Fachlogik: `php tests/run.php` |
@@ -52,7 +52,8 @@ Datenbank: `rennen`, `mannschaft`, `teilnehmer`, `benutzer`, `login_fehlversuch`
 ## Regeln im Code
 - Datenbank nur mit Prepared Statements; jede Ausgabe durch `e()`.
 - Jedes POST-Formular: `csrf_field()` + `csrf_check()`; nach POST Weiterleitung (PRG) mit `flash_set()`.
-- Rechte: `require_login()` bzw. `require_login('admin')`; Rolle wird bei jedem Aufruf aus der DB gelesen.
+- Rechte: `require_login()`, `require_login('admin')` bzw. `require_login('admin', 'rennleiter')`; `darf_rennen_verwalten()`,
+  Rollen in `ROLLEN` (`rolle_name()`); Rolle wird bei jedem Aufruf aus der DB gelesen.
 - Excel: nur über `src/excel.php`; Benutzereingaben nie als Formel schreiben.
 - Code, Bezeichner und Oberfläche auf Deutsch.
 
@@ -78,13 +79,14 @@ Datenbank: `rennen`, `mannschaft`, `teilnehmer`, `benutzer`, `login_fehlversuch`
 - **Startzeit** je Rennen (`rennen.startzeit`, optional). **Anmeldestart** und **Anmeldeschluss** je Rennen mit Datum und Uhrzeit
   (`anmeldestart`/`anmeldeschluss` DATETIME, Ortszeit `app.timezone`); leer = sofort offen bzw. bis Rennbeginn (Datum + Startzeit,
   ohne Startzeit 23:59:59). Helfer `anmeldung_status()` ('bald'/'offen'/'zu'), `anmeldeschluss()`; außerhalb wird serverseitig nichts gespeichert.
-- **Korrekturen** an Anmeldungen nur durch Administratoren (`admin/anmeldung.php`), auch nach Anmeldeschluss; Zeit, Nenngeld und
+- **Korrekturen** an Anmeldungen nur durch Administratoren und Rennleiter (`admin/anmeldung.php`), auch nach Anmeldeschluss; Zeit, Nenngeld und
   Mannschafts-Zuordnung bleiben dort unverändert.
 - **Startliste** öffentlich, automatisch ab der ersten Anmeldung (Button auf der Rennkarte), ohne Freigabe.
-- **Nenngeld**: in der Verwaltung abhaken (Administratoren und Auswerter), Einzel je Person (`teilnehmer.bezahlt_am`),
+- **Nenngeld**: in der Verwaltung abhaken (alle Rollen), Einzel je Person (`teilnehmer.bezahlt_am`),
   Mannschaft je Mannschaft (`mannschaft.bezahlt_am`, gilt für alle Mitglieder); Helfer `nenngeld_bezahlt()`. Nie öffentlich.
-- **Ergebnisse** erst öffentlich, wenn ein Administrator freigibt.
-- **Benutzer** gelten global (nicht pro Rennen). Rollen: Administrator (alles) und Auswerter (ansehen, Export, Import, Nenngeld abhaken).
+- **Ergebnisse** erst öffentlich, wenn ein Administrator oder Rennleiter freigibt.
+- **Benutzer** gelten global (nicht pro Rennen). Rollen: Administrator (alles), Rennleiter (alles rund um Rennen: anlegen, bearbeiten, löschen, Anmeldungen korrigieren,
+  Klassen, Ergebnisse freigeben; **keine** Benutzerverwaltung, **keine** Datensicherung) und Auswerter (ansehen, Export, Import, Nenngeld abhaken).
   Mindestens ein aktiver Admin bleibt immer; eigenes Konto nicht selbst änderbar; Passwort ≥ 12 Zeichen; 5 Fehlversuche/15 min sperren.
 - **Zeiten**: Export mit ID-Spalte, Zeit-Spalte als Text; Import mit Vorschau. Formate: `0:58,42`, `58,42`, `0:58.42`,
   Excel-Zeitwert, `DNF/DNS/DSQ`; leer = unverändert.

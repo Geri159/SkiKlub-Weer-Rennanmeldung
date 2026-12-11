@@ -1,12 +1,12 @@
 <?php
 /**
- * Rennen anlegen (ohne id) oder bearbeiten (?id=…). Nur Administrator.
+ * Rennen anlegen (ohne id) oder bearbeiten (?id=…). Nur Administrator und Rennleiter.
  */
 declare(strict_types=1);
 
 require (require __DIR__ . '/../app_root.php') . '/src/bootstrap.php';
 
-$user = require_login('admin');
+$user = require_login('admin', 'rennleiter');
 
 $id = (int) ($_POST['id'] ?? $_GET['id'] ?? 0);
 $rennen = $id ? rennen_laden($id) : null;

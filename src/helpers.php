@@ -153,14 +153,42 @@ function current_user(): ?array
     return $u;
 }
 
-/** Seite nur für angemeldete Benutzer; optional nur für eine Rolle ('admin'). */
-function require_login(?string $rolle = null): array
+/** Rollen, von der höchsten zur niedrigsten: Schlüssel in der DB → Name in der Oberfläche. */
+const ROLLEN = [
+    'admin'      => 'Administrator',
+    'rennleiter' => 'Rennleiter',
+    'auswerter'  => 'Auswerter',
+];
+
+/** Name einer Rolle für die Anzeige. */
+function rolle_name(string $rolle): string
+{
+    return ROLLEN[$rolle] ?? $rolle;
+}
+
+/** Rolle aus einer Formular-Eingabe; Unbekanntes wird zur niedrigsten Rolle (Auswerter). */
+function rolle_aus_eingabe(mixed $wert): string
+{
+    return is_string($wert) && isset(ROLLEN[$wert]) ? $wert : 'auswerter';
+}
+
+/** Darf Rennen, Anmeldungen, Klassen und Ergebnisse verwalten (Administrator und Rennleiter). */
+function darf_rennen_verwalten(?array $u): bool
+{
+    return $u !== null && in_array($u['rolle'] ?? '', ['admin', 'rennleiter'], true);
+}
+
+/**
+ * Seite nur für angemeldete Benutzer; optional nur für bestimmte Rollen,
+ * z. B. require_login('admin') oder require_login('admin', 'rennleiter').
+ */
+function require_login(string ...$rollen): array
 {
     $u = current_user();
     if ($u === null) {
         redirect('login.php');
     }
-    if ($rolle !== null && $u['rolle'] !== $rolle) {
+    if ($rollen && !in_array($u['rolle'], $rollen, true)) {
         http_response_code(403);
         exit('Dafür fehlen die Rechte.');
     }

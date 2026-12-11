@@ -43,7 +43,11 @@ function admin_kopf(string $titel, ?array $user, string $aktiv = ''): void
       <a class="<?= $aktiv === 'rennen' ? 'btn' : 'btn2' ?>" href="index.php">Rennen</a>
       <?php if ($user['rolle'] === 'admin'): ?>
         <a class="<?= $aktiv === 'benutzer' ? 'btn' : 'btn2' ?>" href="benutzer.php">Benutzer</a>
+      <?php endif; ?>
+      <?php if (darf_rennen_verwalten($user)): ?>
         <a class="<?= $aktiv === 'klassen' ? 'btn' : 'btn2' ?>" href="klassen.php">Klassen</a>
+      <?php endif; ?>
+      <?php if ($user['rolle'] === 'admin'): ?>
         <a class="<?= $aktiv === 'sicherung' ? 'btn' : 'btn2' ?>" href="sicherung.php">Datensicherung</a>
       <?php endif; ?>
       <a class="<?= $aktiv === 'passwort' ? 'btn' : 'btn2' ?>" href="passwort.php">Mein Passwort</a>
@@ -55,7 +59,7 @@ function admin_kopf(string $titel, ?array $user, string $aktiv = ''): void
     <?php endif; ?>
   </div>
   <?php if ($user): ?>
-  <div class="admin-wer">Angemeldet als <strong><?= e($user['benutzername']) ?></strong> · <?= $user['rolle'] === 'admin' ? 'Administrator' : 'Auswerter' ?></div>
+  <div class="admin-wer">Angemeldet als <strong><?= e($user['benutzername']) ?></strong> · <?= e(rolle_name($user['rolle'])) ?></div>
   <?php endif; ?>
 </header>
 <main class="seite">

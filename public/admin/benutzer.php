@@ -25,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($aktion === 'anlegen') {
         $neu['benutzername'] = feld($_POST, 'benutzername', 50);
-        $neu['rolle'] = ($_POST['rolle'] ?? '') === 'admin' ? 'admin' : 'auswerter';
+        $neu['rolle'] = rolle_aus_eingabe($_POST['rolle'] ?? null);
         $pw = is_string($_POST['passwort'] ?? null) ? $_POST['passwort'] : '';
 
         if (!preg_match('/^[A-Za-z0-9._-]{3,50}$/', $neu['benutzername'])) {
@@ -49,13 +49,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     } elseif ($aktion === 'rolle' || $aktion === 'aktiv') {
         $wert = (string) ($_POST['wert'] ?? '');
+        if ($aktion === 'rolle') {
+            $wert = rolle_aus_eingabe($wert);
+        }
         $wirdKeinAdminMehr = ($aktion === 'rolle' && $wert !== 'admin') || ($aktion === 'aktiv' && $wert !== '1');
         if ($id === $user['id']) {
             flash_set('fehler', 'Die eigene Rolle bzw. das eigene Konto kann man nicht selbst ändern.');
         } elseif ($wirdKeinAdminMehr && andere_admins($id) === 0) {
             flash_set('fehler', 'Es muss mindestens ein aktiver Administrator bleiben.');
         } elseif ($aktion === 'rolle') {
-            db()->prepare('UPDATE benutzer SET rolle = ? WHERE id = ?')->execute([$wert === 'admin' ? 'admin' : 'auswerter', $id]);
+            db()->prepare('UPDATE benutzer SET rolle = ? WHERE id = ?')->execute([$wert, $id]);
             flash_set('ok', 'Rolle geändert.');
         } else {
             db()->prepare('UPDATE benutzer SET aktiv = ? WHERE id = ?')->execute([$wert === '1' ? 1 : 0, $id]);
@@ -79,7 +82,7 @@ $benutzer = db()->query('SELECT id, benutzername, rolle, aktiv, letzter_login FR
 admin_kopf('Benutzer', $user, 'benutzer');
 ?>
 <h1 style="font-size:26px">Benutzer</h1>
-<p class="hinweis">Gelten für alle Rennen. Administratoren dürfen alles, Auswerter sehen Listen und Wertungen, exportieren und importieren Zeiten.</p>
+<p class="hinweis">Gelten für alle Rennen. Administratoren dürfen alles. Rennleiter dürfen alles rund um die Rennen (anlegen, bearbeiten, Anmeldungen korrigieren, Klassen, Ergebnisse freigeben), aber keine Benutzer verwalten und keine Datensicherung. Auswerter sehen Listen und Wertungen, exportieren und importieren Zeiten und haken Nenngeld ab.</p>
 
 <div class="tabelle-box" style="margin-bottom:20px">
   <table class="liste">
@@ -89,13 +92,22 @@ admin_kopf('Benutzer', $user, 'benutzer');
         $selbst = (int) $b['id'] === $user['id']; ?>
       <tr>
         <td><strong><?= e($b['benutzername']) ?></strong><?= $selbst ? ' <span class="klein">(du)</span>' : '' ?></td>
-        <td><?= $b['rolle'] === 'admin' ? 'Administrator' : 'Auswerter' ?></td>
+        <td><?= e(rolle_name($b['rolle'])) ?></td>
         <td><?= (int) $b['aktiv'] === 1 ? 'aktiv' : '<span class="klein">deaktiviert</span>' ?></td>
         <td class="klein"><?= $b['letzter_login'] ? e(date('d.m.Y H:i', strtotime($b['letzter_login']))) : '–' ?></td>
         <td class="umbruch">
           <?php if (!$selbst): ?>
-            <?= post_button('benutzer.php', ['aktion' => 'rolle', 'id' => $b['id'], 'wert' => $b['rolle'] === 'admin' ? 'auswerter' : 'admin'],
-                $b['rolle'] === 'admin' ? 'Zum Auswerter machen' : 'Zum Administrator machen', 'btn2 btn-klein') ?>
+            <form method="post" action="benutzer.php" class="inline">
+              <?= csrf_field() ?>
+              <input type="hidden" name="aktion" value="rolle">
+              <input type="hidden" name="id" value="<?= (int) $b['id'] ?>">
+              <select class="eingabe" style="width:auto;min-height:34px;padding:5px 8px;font-size:13px" name="wert" aria-label="Rolle von <?= e($b['benutzername']) ?>">
+                <?php foreach (ROLLEN as $schluessel => $name): ?>
+                  <option value="<?= e($schluessel) ?>"<?= $b['rolle'] === $schluessel ? ' selected' : '' ?>><?= e($name) ?></option>
+                <?php endforeach; ?>
+              </select>
+              <button class="btn2 btn-klein" type="submit">Rolle ändern</button>
+            </form>
             <?= post_button('benutzer.php', ['aktion' => 'aktiv', 'id' => $b['id'], 'wert' => (int) $b['aktiv'] === 1 ? '0' : '1'],
                 (int) $b['aktiv'] === 1 ? 'Deaktivieren' : 'Aktivieren', 'btn2 btn-klein') ?>
             <form method="post" action="benutzer.php" class="inline">
@@ -124,8 +136,9 @@ admin_kopf('Benutzer', $user, 'benutzer');
     <label class="feld">Benutzername<input class="eingabe" name="benutzername" value="<?= e($neu['benutzername']) ?>" maxlength="50" required></label>
     <label class="feld">Rolle
       <select class="eingabe" name="rolle">
-        <option value="auswerter"<?= $neu['rolle'] === 'auswerter' ? ' selected' : '' ?>>Auswerter</option>
-        <option value="admin"<?= $neu['rolle'] === 'admin' ? ' selected' : '' ?>>Administrator</option>
+        <?php foreach (array_reverse(ROLLEN, true) as $schluessel => $name): ?>
+          <option value="<?= e($schluessel) ?>"<?= $neu['rolle'] === $schluessel ? ' selected' : '' ?>><?= e($name) ?></option>
+        <?php endforeach; ?>
       </select>
     </label>
     <label class="feld">Startpasswort (mind. 12 Zeichen)<input class="eingabe" type="password" name="passwort" autocomplete="new-password" required></label>
