@@ -190,7 +190,7 @@ admin_kopf('Rennen', $user, 'rennen');
         <p>Noch keine Anmeldungen.</p>
       <?php else: ?>
       <div class="such-zeile">
-        <label class="feld such-feld">Suchen<input class="eingabe" type="search" data-filter="tn-tabelle" placeholder="Name, Mannschaft, Familie, Klasse …" autocomplete="off"></label>
+        <label class="feld such-feld">Suchen<input class="eingabe" type="search" data-filter="tn-tabelle" placeholder="Name, Wohnort, Mannschaft, Familie, Klasse …" autocomplete="off"></label>
         <span class="klein" data-treffer="tn-tabelle"></span>
       </div>
       <div class="tabelle-box tabelle-hoch">
@@ -199,6 +199,7 @@ admin_kopf('Rennen', $user, 'rennen');
             <th data-typ="zahl" class="zahl">ID</th>
             <th data-typ="text">Name</th>
             <th data-typ="zahl">Jg.</th>
+            <th data-typ="text">Wohnort</th>
             <th data-typ="text">Kat.</th>
             <th data-typ="text">Klasse</th>
             <th data-typ="text">Mannschaft</th>
@@ -215,9 +216,10 @@ admin_kopf('Rennen', $user, 'rennen');
               <td class="zahl grau"><?= (int) $t['id'] ?></td>
               <td data-sort="<?= e($t['nachname'] . ' ' . $t['vorname']) ?>">
                 <strong><?= e($t['nachname']) ?></strong> <?= e($t['vorname']) ?>
-                <div class="unterzeile"><?= e($t['email']) ?></div>
+                <div class="unterzeile"><?= e($t['email']) ?><?= ($t['handy'] ?? '') !== '' ? ' · ' . e($t['handy']) : '' ?></div>
               </td>
               <td><?= (int) $t['geburtsjahr'] ?></td>
+              <td><?= e($t['wohnort'] ?? '') ?></td>
               <td><?= e($t['kategorie']) ?></td>
               <td><?= e($t['klasse']) ?></td>
               <td><?= e($t['mannschaft'] ?? '') ?></td>

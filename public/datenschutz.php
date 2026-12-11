@@ -41,6 +41,8 @@ seite_kopf('Datenschutzerklärung');
   <ul>
     <li>Vorname, Nachname, Jahrgang und Kategorie (m/w) jeder angemeldeten Person</li>
     <li>E-Mail-Adresse (bei Mannschaften die der Ansprechperson)</li>
+    <li>Wohnort jeder angemeldeten Person</li>
+    <li>Handynummer (bei Kindern die eines Elternteils; bei Mannschaften die der Ansprechperson)</li>
     <li>bei Mannschaften der Mannschaftsname, bei der Familienwertung der Familienname</li>
     <li>Zeitpunkt der Einwilligung zur Veröffentlichung</li>
     <li>später: Laufzeit bzw. DNF/DNS/DSQ und ob das Nenngeld bezahlt ist</li>
@@ -53,7 +55,7 @@ seite_kopf('Datenschutzerklärung');
       zur Erfüllung der Teilnahme, die Sie mit der Anmeldung anfragen (Art. 6 Abs. 1 lit. b DSGVO).</li>
     <li><strong>Veröffentlichung</strong> von Name, Jahrgang, Kategorie, Klasse, Mannschaft und Zeit in der Startliste und in den
       Ergebnislisten auf der Homepage des Vereins: auf Grund Ihrer Einwilligung (Art. 6 Abs. 1 lit. a DSGVO).
-      Bei Minderjährigen erteilt die Einwilligung ein Elternteil. E-Mail-Adressen und Nenngeld werden nie veröffentlicht.</li>
+      Bei Minderjährigen erteilt die Einwilligung ein Elternteil. E-Mail-Adressen, Wohnort, Handynummern und Nenngeld werden nie veröffentlicht.</li>
     <li><strong>Sicherheit der Verwaltung</strong> (Anmeldung der Vereinsverantwortlichen, Sperre nach Fehlversuchen mit IP-Adresse,
       Protokoll von Änderungen): berechtigtes Interesse an einem sicheren Betrieb (Art. 6 Abs. 1 lit. f DSGVO).</li>
   </ul>

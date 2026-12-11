@@ -40,7 +40,7 @@ Er arbeitet am **Windows-Laptop (PowerShell)** und auf der Test-VM per `ssh test
 | `src/layout.php`, `src/admin_layout.php` | Seitenrahmen; `post_button()` mit CSRF, Rückfrage, optional Icon |
 | `sql/schema.sql` | Neuaufbau – **löscht alle Tabellen**, nur für leere Datenbank |
 | `sql/testdaten.sql` | Erfundene Testdaten, nie beim Hoster |
-| `sql/migration_NNN_*.sql` | Änderungen für bestehende Datenbanken (001: Klassentabellen, 002: Familienwertung schaltbar, 003: Nenngeld, 004: Startzeit, Anmeldestart/-schluss mit Uhrzeit, 005: Snowboard, 006: Rolle Rennleiter) |
+| `sql/migration_NNN_*.sql` | Änderungen für bestehende Datenbanken (001: Klassentabellen, 002: Familienwertung schaltbar, 003: Nenngeld, 004: Startzeit, Anmeldestart/-schluss mit Uhrzeit, 005: Snowboard, 006: Rolle Rennleiter, 007: Wohnort und Handynummer) |
 | `tools/create_admin.php` | Admin anlegen (CLI) |
 | `tools/update-rennanmeldung.ps1` | Update der Test-VM: pull, Tests, scp, Rechte (`-Composer`, `-OhnePull`) |
 | `tests/run.php` | Automatische Tests der Fachlogik: `php tests/run.php` |
@@ -81,6 +81,9 @@ Datenbank: `rennen`, `mannschaft`, `teilnehmer`, `benutzer`, `login_fehlversuch`
   ohne Startzeit 23:59:59). Helfer `anmeldung_status()` ('bald'/'offen'/'zu'), `anmeldeschluss()`; außerhalb wird serverseitig nichts gespeichert.
 - **Korrekturen** an Anmeldungen nur durch Administratoren und Rennleiter (`admin/anmeldung.php`), auch nach Anmeldeschluss; Zeit, Nenngeld und
   Mannschafts-Zuordnung bleiben dort unverändert.
+- **Wohnort und Handynummer** je Person (`teilnehmer.wohnort`, `teilnehmer.handy`), bei Mannschaften Handy der Ansprechperson
+  (`mannschaft.kontakt_handy`, Pflicht); Einzel: beides Pflicht; Mitglied: Wohnort Pflicht, Handy leer = Ansprechperson. Prüfung `handy_normal()`.
+  Nie öffentlich (nur Verwaltung, Export, Sicherung).
 - **Startliste** öffentlich, automatisch ab der ersten Anmeldung (Button auf der Rennkarte), ohne Freigabe.
 - **Nenngeld**: in der Verwaltung abhaken (alle Rollen), Einzel je Person (`teilnehmer.bezahlt_am`),
   Mannschaft je Mannschaft (`mannschaft.bezahlt_am`, gilt für alle Mitglieder); Helfer `nenngeld_bezahlt()`. Nie öffentlich.

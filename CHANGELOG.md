@@ -5,6 +5,11 @@ Versionsnummern nach dem Schema Haupt.Neben.Korrektur.
 
 ## [Unveröffentlicht]
 ### Neu
+- **Wohnort und Handynummer** bei der Anmeldung: Einzel je Person beides Pflicht; Mannschaft: Handynummer der Ansprechperson
+  Pflicht, je Mitglied Wohnort Pflicht und Handynummer optional (leer = Ansprechperson). Nie öffentlich; sichtbar in der
+  Teilnehmerliste der Verwaltung (Spalte Wohnort, Handy unter der E-Mail), korrigierbar unter „Anmeldung bearbeiten“, im
+  Excel-Export (Spalten M/N, die Zeit bleibt in Spalte K) und in der Datensicherung. Einwilligungstext und Datenschutzseite ergänzt.
+- `sql/migration_007_wohnort_handy.sql` (bestehende Anmeldungen: Felder leer)
 - Neue Rolle **Rennleiter** zwischen Auswerter und Administrator: darf alles rund um die Rennen (anlegen, bearbeiten, löschen,
   Anmeldungen korrigieren und löschen, Klassen pflegen, Ergebnisse veröffentlichen, Export/Import, Nenngeld), aber keine Benutzer
   verwalten und keine Datensicherung herunterladen

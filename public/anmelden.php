@@ -45,11 +45,11 @@ function teilnehmer_speichern(int $rennenId, ?int $mannschaftId, array $p): void
 {
     db()->prepare(
         'INSERT INTO teilnehmer
-            (rennen_id, mannschaft_id, vorname, nachname, geburtsjahr, kategorie, sportgeraet, email, familienwertung, familie, einwilligung_am)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())'
+            (rennen_id, mannschaft_id, vorname, nachname, geburtsjahr, kategorie, sportgeraet, email, wohnort, handy, familienwertung, familie, einwilligung_am)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())'
     )->execute([
         $rennenId, $mannschaftId, $p['vorname'], $p['nachname'], (int) $p['geburtsjahr'], $p['kategorie'], $p['sportgeraet'],
-        $p['email'], $p['familienwertung'] ? 1 : 0, $p['familie'] !== '' ? $p['familie'] : null,
+        $p['email'], $p['wohnort'], $p['handy'], $p['familienwertung'] ? 1 : 0, $p['familie'] !== '' ? $p['familie'] : null,
     ]);
 }
 
@@ -79,7 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $status === 'offen') {
     }
 
     if ($art === 'einzel') {
-        $p = person_pruefen($_POST, '', 'Angaben', true, $fehler, $markiert, $jahrMin, $jahrMax, $familie, $snowboard);
+        $p = person_pruefen($_POST, '', 'Angaben', true, $fehler, $markiert, $jahrMin, $jahrMax, $familie, $snowboard, true, true);
         if (!$fehler && schon_angemeldet($rennenId, $p)) {
             $fehler[] = sprintf('%s %s (Jahrgang %s) ist für dieses Rennen bereits angemeldet.', $p['vorname'], $p['nachname'], $p['geburtsjahr']);
         }
@@ -97,6 +97,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $status === 'offen') {
                 . 'Datum:     ' . renntermin_text($rennen) . " · {$rennen['ort']}\n"
                 . "Name:      {$p['vorname']} {$p['nachname']}\n"
                 . "Jahrgang:  {$p['geburtsjahr']} ({$klasse}, {$p['kategorie']})\n"
+                . "Wohnort:   {$p['wohnort']}\n"
+                . "Handy:     {$p['handy']}\n"
                 . ($p['familienwertung'] ? "Familie:   {$p['familie']}\n" : '')
                 . "\nSportliche Grüße\n" . cfg('app.vereinsname') . "\n"
             );
@@ -105,6 +107,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $status === 'offen') {
                 flash_set('ok', "{$p['vorname']} {$p['nachname']} ist angemeldet. Jetzt die nächste Person eintragen.");
                 flash_set('vorlage', [
                     'nachname' => $p['nachname'], 'email' => $p['email'],
+                    'wohnort' => $p['wohnort'], 'handy' => $p['handy'],
                     'familienwertung' => $p['familienwertung'], 'familie' => $p['familie'],
                 ]);
                 redirect('anmelden.php?rennen=' . $rennenId . '&art=einzel');
@@ -128,10 +131,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $status === 'offen') {
             $fehler[] = 'Bitte eine gültige E-Mail-Adresse der Ansprechperson angeben.';
             $markiert[] = 'team_email';
         }
+        $kontaktHandy = handy_normal(feld($_POST, 'team_handy', 40));
+        if ($kontaktHandy === null || $kontaktHandy === '') {
+            $fehler[] = $kontaktHandy === null
+                ? 'Die Handynummer der Ansprechperson ist ungültig (nur Ziffern, Leerzeichen, + / -).'
+                : 'Bitte die Handynummer der Ansprechperson angeben.';
+            $markiert[] = 'team_handy';
+            $kontaktHandy = '';
+        }
 
         $personen = [];
         for ($i = 1; $i <= $groesse; $i++) {
-            $personen[$i] = person_pruefen($_POST, "p{$i}_", "Person $i", false, $fehler, $markiert, $jahrMin, $jahrMax, $familie, $snowboardTeam);
+            $personen[$i] = person_pruefen($_POST, "p{$i}_", "Person $i", false, $fehler, $markiert, $jahrMin, $jahrMax, $familie, $snowboardTeam, true, false);
         }
 
         // Doppelte Personen innerhalb der Mannschaft oder schon beim Rennen angemeldet
@@ -161,12 +172,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $status === 'offen') {
             $pdo = db();
             try {
                 $pdo->beginTransaction();
-                $pdo->prepare('INSERT INTO mannschaft (rennen_id, name, kontakt_email) VALUES (?, ?, ?)')
-                    ->execute([$rennenId, $teamName, $kontakt]);
+                $pdo->prepare('INSERT INTO mannschaft (rennen_id, name, kontakt_email, kontakt_handy) VALUES (?, ?, ?, ?)')
+                    ->execute([$rennenId, $teamName, $kontakt, $kontaktHandy]);
                 $mannschaftId = (int) $pdo->lastInsertId();
                 foreach ($personen as $p) {
                     if ($p['email'] === '') {
                         $p['email'] = $kontakt;
+                    }
+                    if ($p['handy'] === '') {
+                        $p['handy'] = $kontaktHandy;
                     }
                     teilnehmer_speichern($rennenId, $mannschaftId, $p);
                 }
@@ -186,8 +200,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $status === 'offen') {
             $liste = '';
             $klassen = klassen_des_rennens($rennenId);
             foreach ($personen as $i => $p) {
-                $liste .= sprintf("%d. %s %s, %s (%s, %s)\n", $i, $p['vorname'], $p['nachname'], $p['geburtsjahr'],
-                    klasse_der_person($p, $klassen), $p['kategorie']);
+                $liste .= sprintf("%d. %s %s, %s (%s, %s), %s\n", $i, $p['vorname'], $p['nachname'], $p['geburtsjahr'],
+                    klasse_der_person($p, $klassen), $p['kategorie'], $p['wohnort']);
             }
             mail_senden(
                 $kontakt,
@@ -195,7 +209,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $status === 'offen') {
                 "Hallo,\n\n"
                 . "die Mannschaft „{$teamName}“ ist angemeldet:\n\n"
                 . "Rennen:  {$rennen['name']}\n"
-                . 'Datum:   ' . renntermin_text($rennen) . " · {$rennen['ort']}\n\n"
+                . 'Datum:   ' . renntermin_text($rennen) . " · {$rennen['ort']}\n"
+                . "Handy Ansprechperson: {$kontaktHandy}\n\n"
                 . $liste
                 . "\nSportliche Grüße\n" . cfg('app.vereinsname') . "\n"
             );
@@ -258,7 +273,7 @@ function sportgeraet_wahl(array $werte, array $markiert, string $prefix, string 
 }
 
 /** Gibt die Felder einer Person aus. */
-function person_felder(array $werte, array $markiert, string $prefix, bool $emailPflicht, string $emailHinweis, int $jahrMin, int $jahrMax, bool $familie = true, bool $snowboard = false, string $hinweis = ''): void
+function person_felder(array $werte, array $markiert, string $prefix, bool $emailPflicht, string $emailHinweis, int $jahrMin, int $jahrMax, bool $familie = true, bool $snowboard = false, string $hinweis = '', bool $handyPflicht = true): void
 {
     $kat = $werte[$prefix . 'kategorie'] ?? '';
     $fam = !empty($werte[$prefix . 'familienwertung']);
@@ -282,6 +297,13 @@ function person_felder(array $werte, array $markiert, string $prefix, bool $emai
       </label>
       <label class="feld">E-Mail<?= $emailPflicht ? ' *' : '' ?><input class="<?= k($markiert, $prefix . 'email') ?>" type="email" name="<?= $prefix ?>email" value="<?= w($werte, $prefix . 'email') ?>" maxlength="190" autocomplete="email" placeholder="<?= e($emailHinweis) ?>"<?= $emailPflicht ? ' required' : '' ?>></label>
     </div>
+    <div class="felder" style="margin-top:12px">
+      <label class="feld">Wohnort *<input class="<?= k($markiert, $prefix . 'wohnort') ?>" name="<?= $prefix ?>wohnort" value="<?= w($werte, $prefix . 'wohnort') ?>" maxlength="100" autocomplete="address-level2" placeholder="z. B. Weer" required></label>
+      <label class="feld">Handynummer<?= $handyPflicht ? ' *' : '' ?><input class="<?= k($markiert, $prefix . 'handy') ?>" type="tel" name="<?= $prefix ?>handy" value="<?= w($werte, $prefix . 'handy') ?>" maxlength="30" autocomplete="tel" placeholder="<?= $handyPflicht ? 'z. B. 0664 1234567' : 'leer = Ansprechperson' ?>"<?= $handyPflicht ? ' required' : '' ?>></label>
+    </div>
+    <?php if ($handyPflicht): ?>
+    <p class="klein" style="margin:8px 0 0">Bei Kindern die Nummer eines Elternteils. Nur für Rückfragen und kurzfristige Änderungen (z. B. Rennabsage), wird nicht veröffentlicht.</p>
+    <?php endif; ?>
     <?php if ($familie): ?>
     <div class="felder" style="margin-top:12px">
       <label class="haekchen"><input type="checkbox" name="<?= $prefix ?>familienwertung" value="1"<?= $fam ? ' checked' : '' ?>> Familienwertung</label>
@@ -339,6 +361,7 @@ seite_kopf('Anmeldung ' . $rennen['name']);
     <div class="felder">
       <label class="feld">Mannschaftsname *<input class="<?= k($markiert, 'team_name') ?>" name="team_name" value="<?= w($werte, 'team_name') ?>" maxlength="100" required></label>
       <label class="feld">E-Mail Ansprechperson *<input class="<?= k($markiert, 'team_email') ?>" type="email" name="team_email" value="<?= w($werte, 'team_email') ?>" maxlength="190" autocomplete="email" required></label>
+      <label class="feld">Handynummer Ansprechperson *<input class="<?= k($markiert, 'team_handy') ?>" type="tel" name="team_handy" value="<?= w($werte, 'team_handy') ?>" maxlength="30" autocomplete="tel" placeholder="z. B. 0664 1234567" required></label>
     </div>
   </div>
   <p class="schritt">Schritt 2 · <?= $groesse ?> Mannschaftsmitglieder (alle Pflicht)</p>
@@ -346,7 +369,7 @@ seite_kopf('Anmeldung ' . $rennen['name']);
   <?php for ($i = 1; $i <= $groesse; $i++): ?>
   <div class="box">
     <div class="person-kopf"><strong>Person <?= $i ?></strong></div>
-    <?php person_felder($werte, $markiert, "p{$i}_", false, 'leer = Ansprechperson', $jahrMin, $jahrMax, $familie, $snowboardTeam); ?>
+    <?php person_felder($werte, $markiert, "p{$i}_", false, 'leer = Ansprechperson', $jahrMin, $jahrMax, $familie, $snowboardTeam, '', false); ?>
   </div>
   <?php endfor; ?>
 <?php endif; ?>
@@ -356,7 +379,7 @@ seite_kopf('Anmeldung ' . $rennen['name']);
       <input type="checkbox" name="einwilligung" value="1"<?= !empty($werte['einwilligung']) ? ' checked' : '' ?>>
       <span>Ich bin einverstanden, dass Name, Jahrgang, Klasse, <?= $art === 'team' ? 'Mannschaft ' : '' ?>und Zeit
         <?= $art === 'team' ? 'aller angemeldeten Personen ' : '' ?>in der Startliste und in den Ergebnislisten auf der Homepage des
-        <?= e(cfg('app.vereinsname')) ?> veröffentlicht werden. E-Mail-Adressen werden nicht veröffentlicht.
+        <?= e(cfg('app.vereinsname')) ?> veröffentlicht werden. E-Mail-Adressen, Wohnort und Handynummern werden nicht veröffentlicht.
         Bei Minderjährigen bestätigt das ein Elternteil.
         <a href="<?= e(datenschutz_link()) ?>" target="_blank" rel="noopener">Datenschutzerklärung</a> *</span>
     </label>
