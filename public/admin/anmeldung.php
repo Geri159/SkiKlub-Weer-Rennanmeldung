@@ -1,6 +1,6 @@
 <?php
 /**
- * Anmeldung nachträglich korrigieren (Tippfehler usw.). Nur Administrator.
+ * Anmeldung nachträglich korrigieren (Tippfehler usw.). Nur Administrator und Rennleiter.
  *   anmeldung.php?teilnehmer=ID  → Person bearbeiten (Name, Jahrgang, Kategorie, Ski/Snowboard, E-Mail, Familie)
  *   anmeldung.php?mannschaft=ID  → Mannschaft bearbeiten (Name, E-Mail der Ansprechperson)
  * Zeiten, Nenngeld und die Zuordnung zur Mannschaft bleiben unverändert.
@@ -10,7 +10,7 @@ declare(strict_types=1);
 
 require (require __DIR__ . '/../app_root.php') . '/src/bootstrap.php';
 
-$user = require_login('admin');
+$user = require_login('admin', 'rennleiter');
 
 $tnId = (int) ($_POST['teilnehmer'] ?? $_GET['teilnehmer'] ?? 0);
 $mId = (int) ($_POST['mannschaft'] ?? $_GET['mannschaft'] ?? 0);

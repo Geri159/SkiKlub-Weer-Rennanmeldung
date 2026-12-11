@@ -1,6 +1,6 @@
 <?php
 /**
- * Klassen pflegen: Jahrgang von–bis → Klasse. Nur Administrator.
+ * Klassen pflegen: Jahrgang von–bis → Klasse. Nur Administrator und Rennleiter.
  *   klassen.php            → Vorlage des Vereins (wird beim Anlegen eines Rennens kopiert)
  *   klassen.php?rennen=ID  → Klassen eines einzelnen Rennens
  */
@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 require (require __DIR__ . '/../app_root.php') . '/src/bootstrap.php';
 
-$user = require_login('admin');
+$user = require_login('admin', 'rennleiter');
 
 $rennenId = (int) ($_POST['rennen'] ?? $_GET['rennen'] ?? 0);
 $rennen = $rennenId ? rennen_laden($rennenId) : null;

@@ -1,6 +1,6 @@
 <?php
 /**
- * Öffentliche Ergebnislisten eines Rennens – nur wenn ein Administrator sie freigegeben hat.
+ * Öffentliche Ergebnislisten eines Rennens – nur wenn ein Administrator oder Rennleiter sie freigegeben hat.
  * Gezeigt werden Name, Jahrgang, Klasse, Mannschaft und Zeit, nie E-Mail-Adressen.
  */
 declare(strict_types=1);

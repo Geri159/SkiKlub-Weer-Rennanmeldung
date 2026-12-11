@@ -91,7 +91,7 @@ CREATE TABLE benutzer (
     id              INT UNSIGNED  NOT NULL AUTO_INCREMENT,
     benutzername    VARCHAR(50)   NOT NULL,
     passwort_hash   VARCHAR(255)  NOT NULL,
-    rolle           ENUM('admin','auswerter') NOT NULL DEFAULT 'auswerter',
+    rolle           ENUM('admin','rennleiter','auswerter') NOT NULL DEFAULT 'auswerter',
     aktiv           TINYINT(1)    NOT NULL DEFAULT 1,
     letzter_login   DATETIME      NULL,
     erstellt_am     DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,

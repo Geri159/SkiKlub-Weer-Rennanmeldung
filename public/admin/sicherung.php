@@ -82,7 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     excel_blatt($ss, 'Benutzer',
         ['ID', 'Benutzername', 'Rolle', 'Aktiv', 'Letzter Login', 'Angelegt'],
         array_map(fn($b) => [
-            (int) $b['id'], $b['benutzername'], $b['rolle'] === 'admin' ? 'Administrator' : 'Auswerter',
+            (int) $b['id'], $b['benutzername'], rolle_name($b['rolle']),
             (int) $b['aktiv'] === 1 ? 'ja' : 'nein', (string) ($b['letzter_login'] ?? ''), (string) $b['erstellt_am'],
         ], $benutzer)
     );
