@@ -61,7 +61,7 @@ Für die Online-Anmeldung zu unseren Rennen gilt eine eigene Datenschutzerkläru
 [https://www.skweer.at/anmeldung/datenschutz.php]
 
 Start- und Ergebnislisten (Name, Jahrgang, Kategorie, Klasse, Mannschaft, Zeit) veröffentlichen wir auf Grund der
-Einwilligung bei der Anmeldung. [Für ältere Ergebnisse im Ergebnis-Archiv: berechtigtes Interesse an der
+Einwilligung bei der Anmeldung. E-Mail-Adresse, Wohnort und Handynummer aus der Anmeldung veröffentlichen wir nicht. [Für ältere Ergebnisse im Ergebnis-Archiv: berechtigtes Interesse an der
 Vereinschronik, Art. 6 Abs. 1 lit. f DSGVO – auf Wunsch entfernen wir Einträge.]
 
 ### Fotos

@@ -6,11 +6,30 @@
 declare(strict_types=1);
 
 /**
+ * Bereinigt eine Handynummer: erlaubt Ziffern, Leerzeichen, + / - ( ) und Punkt, 6 bis 15 Ziffern.
+ * Mehrere Leerzeichen werden zu einem. Rückgabe '' bei leerer Eingabe, null wenn ungültig.
+ */
+function handy_normal(string $wert): ?string
+{
+    $wert = trim(preg_replace('/\s+/u', ' ', $wert) ?? '');
+    if ($wert === '') {
+        return '';
+    }
+    if (!preg_match('/^\+?[0-9 \/()\-.]+$/', $wert)) {
+        return null;
+    }
+    $ziffern = strlen((string) preg_replace('/\D/', '', $wert));
+    return $ziffern >= 6 && $ziffern <= 15 && mb_strlen($wert) <= 30 ? $wert : null;
+}
+
+/**
  * Prüft die Daten einer Person. $prefix kennzeichnet die Felder (z. B. "p1_").
  * $snowboard: Auswahl Ski/Snowboard wird angeboten; sonst ist die Person immer Ski.
+ * $wohnortPflicht / $handyPflicht: Wohnort bzw. Handynummer müssen angegeben sein
+ * (in der Verwaltung nicht, weil ältere Anmeldungen beides noch nicht haben).
  * @return array<string, mixed> bereinigte Werte
  */
-function person_pruefen(array $q, string $prefix, string $label, bool $emailPflicht, array &$fehler, array &$markiert, int $jahrMin, int $jahrMax, bool $familie = true, bool $snowboard = false): array
+function person_pruefen(array $q, string $prefix, string $label, bool $emailPflicht, array &$fehler, array &$markiert, int $jahrMin, int $jahrMax, bool $familie = true, bool $snowboard = false, bool $wohnortPflicht = false, bool $handyPflicht = false): array
 {
     $p = [
         'vorname'         => feld($q, $prefix . 'vorname'),
@@ -18,6 +37,8 @@ function person_pruefen(array $q, string $prefix, string $label, bool $emailPfli
         'geburtsjahr'     => feld($q, $prefix . 'geburtsjahr', 4),
         'kategorie'       => feld($q, $prefix . 'kategorie', 1),
         'email'           => mb_strtolower(feld($q, $prefix . 'email', 190)),
+        'wohnort'         => feld($q, $prefix . 'wohnort'),
+        'handy'           => feld($q, $prefix . 'handy', 40),
         'familienwertung' => $familie && !empty($q[$prefix . 'familienwertung']),
         'familie'         => feld($q, $prefix . 'familie'),
         'sportgeraet'     => $snowboard ? feld($q, $prefix . 'sportgeraet', 10) : 'ski',
@@ -50,6 +71,20 @@ function person_pruefen(array $q, string $prefix, string $label, bool $emailPfli
     } elseif ($p['email'] === '' && $emailPflicht) {
         $fehler[] = "$label: E-Mail-Adresse fehlt.";
         $markiert[] = $prefix . 'email';
+    }
+    if ($p['wohnort'] === '' && $wohnortPflicht) {
+        $fehler[] = "$label: Wohnort fehlt.";
+        $markiert[] = $prefix . 'wohnort';
+    }
+    $handy = handy_normal($p['handy']);
+    if ($handy === null) {
+        $fehler[] = "$label: Die Handynummer ist ungültig (nur Ziffern, Leerzeichen, + / -).";
+        $markiert[] = $prefix . 'handy';
+    } elseif ($handy === '' && $handyPflicht) {
+        $fehler[] = "$label: Handynummer fehlt.";
+        $markiert[] = $prefix . 'handy';
+    } else {
+        $p['handy'] = $handy;
     }
     if ($p['familienwertung'] && $p['familie'] === '') {
         $p['familie'] = 'Familie ' . $p['nachname'];

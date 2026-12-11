@@ -51,7 +51,7 @@ $info->getColumnDimension('B')->setWidth(90);
 /* ---------- Blatt Teilnehmer (für den Import) ---------- */
 $sh = $ss->createSheet();
 $sh->setTitle('Teilnehmer');
-$titel = ['ID', 'Nachname', 'Vorname', 'Jahrgang', 'Kategorie', 'Ski/Snowboard', 'Klasse', 'Mannschaft', 'Familie', 'E-Mail', 'Zeit', 'Nenngeld'];
+$titel = ['ID', 'Nachname', 'Vorname', 'Jahrgang', 'Kategorie', 'Ski/Snowboard', 'Klasse', 'Mannschaft', 'Familie', 'E-Mail', 'Zeit', 'Nenngeld', 'Wohnort', 'Handy'];
 excel_kopf($sh, $titel);
 $row = 2;
 foreach ($teilnehmer as $t) {
@@ -60,6 +60,7 @@ foreach ($teilnehmer as $t) {
         $t['mannschaft'] ?? '', (int) $t['familienwertung'] === 1 ? (string) $t['familie'] : '', $t['email'],
         zeit_text($t['zeit'], $t['status']),
         (nenngeld_bezahlt($t) ? 'bezahlt' : 'offen') . (!empty($t['mannschaft_id']) ? ' (Mannschaft)' : ''),
+        $t['wohnort'] ?? '', $t['handy'] ?? '',
     ]);
 }
 $letzte = max(2, $row - 1);
@@ -70,7 +71,7 @@ $sh->getStyle('K1:K' . $letzte)->getFill()->setFillType(Fill::FILL_SOLID)->getSt
 $sh->getStyle('K1')->getFill()->getStartColor()->setARGB('FFE6C96A');
 $sh->getColumnDimension('K')->setAutoSize(false);
 $sh->getColumnDimension('K')->setWidth(12);
-$sh->setAutoFilter('A1:L' . $letzte);
+$sh->setAutoFilter('A1:N' . $letzte);
 
 /* ---------- Blätter Einzelwertung (Ski) und Snowboard ---------- */
 $einzelBlatt = function (string $titel, array $liste) use ($ss): void {

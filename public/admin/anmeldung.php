@@ -1,8 +1,8 @@
 <?php
 /**
  * Anmeldung nachträglich korrigieren (Tippfehler usw.). Nur Administrator und Rennleiter.
- *   anmeldung.php?teilnehmer=ID  → Person bearbeiten (Name, Jahrgang, Kategorie, Ski/Snowboard, E-Mail, Familie)
- *   anmeldung.php?mannschaft=ID  → Mannschaft bearbeiten (Name, E-Mail der Ansprechperson)
+ *   anmeldung.php?teilnehmer=ID  → Person bearbeiten (Name, Jahrgang, Kategorie, Ski/Snowboard, E-Mail, Wohnort, Handy, Familie)
+ *   anmeldung.php?mannschaft=ID  → Mannschaft bearbeiten (Name, E-Mail und Handynummer der Ansprechperson)
  * Zeiten, Nenngeld und die Zuordnung zur Mannschaft bleiben unverändert.
  * Funktioniert auch nach dem Anmeldeschluss.
  */
@@ -58,8 +58,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $fehler[] = sprintf('%s %s (Jahrgang %s) ist für dieses Rennen schon angemeldet (andere Anmeldung).', $p['vorname'], $p['nachname'], $p['geburtsjahr']);
         }
         if (!$fehler) {
-            $sql = 'UPDATE teilnehmer SET vorname = ?, nachname = ?, geburtsjahr = ?, kategorie = ?, sportgeraet = ?, email = ?';
-            $werte = [$p['vorname'], $p['nachname'], (int) $p['geburtsjahr'], $p['kategorie'], $p['sportgeraet'], $p['email']];
+            $sql = 'UPDATE teilnehmer SET vorname = ?, nachname = ?, geburtsjahr = ?, kategorie = ?, sportgeraet = ?, email = ?, wohnort = ?, handy = ?';
+            $werte = [$p['vorname'], $p['nachname'], (int) $p['geburtsjahr'], $p['kategorie'], $p['sportgeraet'], $p['email'], $p['wohnort'], $p['handy']];
             if ($familie) {
                 // ohne Familienwertung beim Rennen bleiben gespeicherte Familiendaten unverändert
                 $sql .= ', familienwertung = ?, familie = ?';
@@ -83,6 +83,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $fehler[] = 'Bitte eine gültige E-Mail-Adresse der Ansprechperson angeben.';
             $markiert[] = 'team_email';
         }
+        $kontaktHandy = handy_normal(feld($_POST, 'team_handy', 40));
+        if ($kontaktHandy === null) {
+            $fehler[] = 'Die Handynummer der Ansprechperson ist ungültig (nur Ziffern, Leerzeichen, + / -).';
+            $markiert[] = 'team_handy';
+        }
         if (!$fehler) {
             $stmt = db()->prepare('SELECT 1 FROM mannschaft WHERE rennen_id = ? AND name = ? AND id <> ?');
             $stmt->execute([$rennenId, $name, $mId]);
@@ -93,7 +98,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         if (!$fehler) {
             try {
-                db()->prepare('UPDATE mannschaft SET name = ?, kontakt_email = ? WHERE id = ?')->execute([$name, $kontakt, $mId]);
+                db()->prepare('UPDATE mannschaft SET name = ?, kontakt_email = ?, kontakt_handy = ? WHERE id = ?')->execute([$name, $kontakt, $kontaktHandy, $mId]);
             } catch (PDOException $ex) {
                 if ($ex->getCode() !== '23000') {
                     throw $ex;
@@ -113,9 +118,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $werte = $tn ? [
         'vorname' => $tn['vorname'], 'nachname' => $tn['nachname'], 'geburtsjahr' => (string) $tn['geburtsjahr'],
         'kategorie' => $tn['kategorie'], 'sportgeraet' => $tn['sportgeraet'] ?? 'ski', 'email' => $tn['email'],
+        'wohnort' => (string) ($tn['wohnort'] ?? ''), 'handy' => (string) ($tn['handy'] ?? ''),
         'familienwertung' => (int) $tn['familienwertung'] === 1, 'familie' => (string) ($tn['familie'] ?? ''),
     ] : [
         'team_name' => $mannschaft['name'], 'team_email' => $mannschaft['kontakt_email'],
+        'team_handy' => (string) ($mannschaft['kontakt_handy'] ?? ''),
     ];
 }
 
@@ -134,7 +141,7 @@ function klasse_feld(array $markiert, string $name): string
 
 $mitglieder = [];
 if ($mannschaft) {
-    $stmt = db()->prepare('SELECT id, vorname, nachname, geburtsjahr, kategorie, sportgeraet, email FROM teilnehmer WHERE mannschaft_id = ? ORDER BY id');
+    $stmt = db()->prepare('SELECT id, vorname, nachname, geburtsjahr, kategorie, sportgeraet, email, wohnort, handy FROM teilnehmer WHERE mannschaft_id = ? ORDER BY id');
     $stmt->execute([$mId]);
     $mitglieder = $stmt->fetchAll();
 }
@@ -178,6 +185,8 @@ admin_kopf('Anmeldung bearbeiten', $user, 'rennen');
     </label>
     <?php endif; ?>
     <label class="feld">E-Mail *<input class="<?= klasse_feld($markiert, 'email') ?>" type="email" name="email" value="<?= wert($werte, 'email') ?>" maxlength="190" required></label>
+    <label class="feld">Wohnort<input class="<?= klasse_feld($markiert, 'wohnort') ?>" name="wohnort" value="<?= wert($werte, 'wohnort') ?>" maxlength="100"></label>
+    <label class="feld">Handynummer<input class="<?= klasse_feld($markiert, 'handy') ?>" type="tel" name="handy" value="<?= wert($werte, 'handy') ?>" maxlength="30"></label>
   </div>
   <?php if ($familie): ?>
   <div class="felder" style="margin-top:12px">
@@ -191,7 +200,9 @@ admin_kopf('Anmeldung bearbeiten', $user, 'rennen');
   <div class="felder">
     <label class="feld">Mannschaftsname *<input class="<?= klasse_feld($markiert, 'team_name') ?>" name="team_name" value="<?= wert($werte, 'team_name') ?>" maxlength="100" required></label>
     <label class="feld">E-Mail Ansprechperson *<input class="<?= klasse_feld($markiert, 'team_email') ?>" type="email" name="team_email" value="<?= wert($werte, 'team_email') ?>" maxlength="190" required></label>
+    <label class="feld">Handynummer Ansprechperson<input class="<?= klasse_feld($markiert, 'team_handy') ?>" type="tel" name="team_handy" value="<?= wert($werte, 'team_handy') ?>" maxlength="30"></label>
   </div>
+  <p class="klein">Ändert nur die Ansprechperson. Mitglieder ohne eigene Nummer haben bei der Anmeldung die damalige Nummer der Ansprechperson bekommen.</p>
 <?php endif; ?>
   <div class="knoepfe" style="margin-top:18px">
     <button class="btn" type="submit">Änderungen speichern</button>
@@ -207,7 +218,7 @@ admin_kopf('Anmeldung bearbeiten', $user, 'rennen');
   <?php else: ?>
   <div class="tabelle-box">
     <table class="liste streifen">
-      <thead><tr><th>Name</th><th>Jg.</th><th>Kat.</th><th>Ski/Snowboard</th><th>E-Mail</th><th><span class="sr-only">Aktion</span></th></tr></thead>
+      <thead><tr><th>Name</th><th>Jg.</th><th>Kat.</th><th>Ski/Snowboard</th><th>E-Mail</th><th>Wohnort</th><th>Handy</th><th><span class="sr-only">Aktion</span></th></tr></thead>
       <tbody>
       <?php foreach ($mitglieder as $m): ?>
         <tr>
@@ -216,6 +227,8 @@ admin_kopf('Anmeldung bearbeiten', $user, 'rennen');
           <td><?= e($m['kategorie']) ?></td>
           <td><?= e(SPORTGERAET_TEXT[$m['sportgeraet']] ?? '') ?></td>
           <td><?= e($m['email']) ?></td>
+          <td><?= e($m['wohnort']) ?></td>
+          <td><?= e($m['handy']) ?></td>
           <td class="aktion"><a class="btn-icon bearbeiten" href="anmeldung.php?teilnehmer=<?= (int) $m['id'] ?>" title="<?= e($m['vorname'] . ' ' . $m['nachname']) ?> bearbeiten" aria-label="<?= e($m['vorname'] . ' ' . $m['nachname']) ?> bearbeiten"><?= ICON_BEARBEITEN ?></a></td>
         </tr>
       <?php endforeach; ?>

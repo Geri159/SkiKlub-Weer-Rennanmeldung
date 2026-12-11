@@ -3,10 +3,12 @@
 ## Anmeldung (öffentlich)
 
 1. Rennübersicht: Rennen wählen → „Einzeln anmelden“ oder „Mannschaft anmelden“ (je nach Rennart).
-2. **Einzeln:** Vorname, Nachname, Geburtsjahr, Kategorie (m/w), E-Mail; optional Familienwertung mit
-   Familienname. „Absenden & weitere Person“ behält Nachname, E-Mail und Familie für das nächste Familienmitglied.
-3. **Mannschaft:** Mannschaftsname und E-Mail der Ansprechperson, darunter alle Fahrer (Anzahl je Rennen).
-   Leere E-Mail bei einer Person = Adresse der Ansprechperson.
+2. **Einzeln:** Vorname, Nachname, Geburtsjahr, Kategorie (m/w), E-Mail, Wohnort, Handynummer (alle Pflicht; bei Kindern
+   die Nummer eines Elternteils); optional Familienwertung mit Familienname. „Absenden & weitere Person“ behält Nachname,
+   E-Mail, Wohnort, Handynummer und Familie für das nächste Familienmitglied.
+3. **Mannschaft:** Mannschaftsname, E-Mail und Handynummer der Ansprechperson, darunter alle Fahrer (Anzahl je Rennen)
+   mit Wohnort (Pflicht). Leere E-Mail bzw. Handynummer bei einer Person = die der Ansprechperson.
+   Wohnort und Handynummer stehen nur in der Verwaltung und im Excel-Export, nie öffentlich.
 4. Häkchen zur Veröffentlichung in den Ergebnislisten setzen (Pflicht; bei Minderjährigen ein Elternteil).
 5. Bestätigungsmail an die angegebene Adresse.
 6. Ab der ersten Anmeldung zeigt die Rennkarte den Button **„Startliste“**: alle Angemeldeten nach Klasse und Kategorie, bei Mannschaftsrennen zusätzlich die Mannschaften. Ohne E-Mail und Nenngeld.
@@ -35,8 +37,8 @@ ohne Anmeldeschluss bis zum Rennbeginn (Datum + Startzeit). Doppelte Personen un
   Rennart oder Mannschaftsgröße unverändert (Hinweis erscheint).
 - **Startzeit, Anmeldestart, Anmeldeschluss:** beim Rennen. Die Startzeit steht auf der Rennübersicht, der Anmeldeseite,
   der Startliste und in der Bestätigungsmail. Anmeldestart ohne Uhrzeit = ab 00:00 Uhr, Anmeldeschluss ohne Uhrzeit = bis 23:59 Uhr.
-- **Anmeldung korrigieren:** In der Teilnehmerliste beim Stift-Symbol: Vorname, Nachname, Geburtsjahr, Kategorie, E-Mail
-  und Familie ändern. Bei Mannschaften (Reiter „Mannschaftswertung“, Stift) Name und E-Mail der Ansprechperson; dort auch
+- **Anmeldung korrigieren:** In der Teilnehmerliste beim Stift-Symbol: Vorname, Nachname, Geburtsjahr, Kategorie, E-Mail,
+  Wohnort, Handynummer und Familie ändern. Bei Mannschaften (Reiter „Mannschaftswertung“, Stift) Name, E-Mail und Handynummer der Ansprechperson; dort auch
   die Mitglieder. Geht auch nach dem Anmeldeschluss. Zeit und Nenngeld bleiben unverändert; die Klasse folgt dem Geburtsjahr.
   Jede Änderung steht in `logs/app.log`.
 - **Familienwertung:** beim Rennen ein- oder ausschaltbar. Ohne Familienwertung fragt das Anmeldeformular nicht nach der Familie.

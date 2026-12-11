@@ -47,6 +47,7 @@ CREATE TABLE mannschaft (
     rennen_id       INT UNSIGNED  NOT NULL,
     name            VARCHAR(100)  NOT NULL,
     kontakt_email   VARCHAR(190)  NOT NULL,
+    kontakt_handy   VARCHAR(30)   NOT NULL DEFAULT '',   -- Handynummer der Ansprechperson
     bezahlt_am      DATETIME      NULL,           -- Nenngeld je Mannschaft
     erstellt_am     DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
@@ -67,6 +68,8 @@ CREATE TABLE teilnehmer (
     kategorie        ENUM('m','w')     NOT NULL,
     sportgeraet      ENUM('ski','snowboard') NOT NULL DEFAULT 'ski',   -- Snowboard: keine Klasse, nur m/w
     email            VARCHAR(190)      NOT NULL,
+    wohnort          VARCHAR(100)      NOT NULL DEFAULT '',   -- nie öffentlich
+    handy            VARCHAR(30)       NOT NULL DEFAULT '',   -- nie öffentlich; Mannschaft: leer = Ansprechperson
     familienwertung  TINYINT(1)        NOT NULL DEFAULT 0,
     familie          VARCHAR(100)      NULL,
     einwilligung_am  DATETIME          NOT NULL,
