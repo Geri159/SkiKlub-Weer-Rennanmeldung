@@ -1,6 +1,6 @@
 <?php
 /**
- * Excel-Export eines Rennens (.xlsx): Info, Teilnehmer (mit ID und Zeit-Spalte für den Import),
+ * Excel-Export eines Rennens (.xlsx): Info, Teilnehmer (mit ID, Zeit- und Startnr.-Spalte für den Import),
  * Einzelwertung (Ski), Snowboard, Mannschafts- und Familienwertung. Für Administratoren und Auswerter.
  */
 declare(strict_types=1);
@@ -39,19 +39,20 @@ $infoZeilen = [
     ['', ''],
     ['Zeiten eintragen', 'Im Blatt "Teilnehmer" in der Spalte "Zeit", z. B. 0:58,42 – oder DNF, DNS, DSQ.'],
     ['', 'Die Spalte "ID" nicht verändern: Darüber werden die Zeiten zugeordnet.'],
-    ['', 'Leere Zeit = bleibt unverändert. Datei danach in der Verwaltung unter "Zeiten importieren" hochladen.'],
+    ['', 'Startnummern aus der Zeitnehmung in die Spalte "Startnr." eintragen.'],
+    ['', 'Leere Zelle = bleibt unverändert. Datei danach in der Verwaltung unter "Zeiten/Startnr. importieren" hochladen.'],
 ];
 foreach ($infoZeilen as $i => $z) {
     excel_zeile($info, $i + 1, $z);
 }
-$info->getStyle('A1:A10')->getFont()->setBold(true);
+$info->getStyle('A1:A11')->getFont()->setBold(true);
 $info->getColumnDimension('A')->setWidth(18);
 $info->getColumnDimension('B')->setWidth(90);
 
 /* ---------- Blatt Teilnehmer (für den Import) ---------- */
 $sh = $ss->createSheet();
 $sh->setTitle('Teilnehmer');
-$titel = ['ID', 'Nachname', 'Vorname', 'Jahrgang', 'Kategorie', 'Ski/Snowboard', 'Klasse', 'Mannschaft', 'Familie', 'E-Mail', 'Zeit', 'Nenngeld', 'Wohnort', 'Handy'];
+$titel = ['ID', 'Nachname', 'Vorname', 'Jahrgang', 'Kategorie', 'Ski/Snowboard', 'Klasse', 'Mannschaft', 'Familie', 'E-Mail', 'Zeit', 'Nenngeld', 'Wohnort', 'Handy', 'Startnr.', 'Verein / Körperschaft'];
 excel_kopf($sh, $titel);
 $row = 2;
 foreach ($teilnehmer as $t) {
@@ -61,6 +62,7 @@ foreach ($teilnehmer as $t) {
         zeit_text($t['zeit'], $t['status']),
         (nenngeld_bezahlt($t) ? 'bezahlt' : 'offen') . (!empty($t['mannschaft_id']) ? ' (Mannschaft)' : ''),
         $t['wohnort'] ?? '', $t['handy'] ?? '',
+        $t['startnummer'] !== null ? (int) $t['startnummer'] : '', $t['mannschaft_verein'] ?? '',
     ]);
 }
 $letzte = max(2, $row - 1);
@@ -71,7 +73,10 @@ $sh->getStyle('K1:K' . $letzte)->getFill()->setFillType(Fill::FILL_SOLID)->getSt
 $sh->getStyle('K1')->getFill()->getStartColor()->setARGB('FFE6C96A');
 $sh->getColumnDimension('K')->setAutoSize(false);
 $sh->getColumnDimension('K')->setWidth(12);
-$sh->setAutoFilter('A1:N' . $letzte);
+// Startnummer (O) aus der Zeitnehmung: ebenfalls hervorgehoben, der Import findet sie über die Überschrift "Startnr.".
+$sh->getStyle('O1:O' . $letzte)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFFFF6DB');
+$sh->getStyle('O1')->getFill()->getStartColor()->setARGB('FFE6C96A');
+$sh->setAutoFilter('A1:P' . $letzte);
 
 /* ---------- Blätter Einzelwertung (Ski) und Snowboard ---------- */
 $einzelBlatt = function (string $titel, array $liste) use ($ss): void {
@@ -92,32 +97,40 @@ $einzelBlatt = function (string $titel, array $liste) use ($ss): void {
     }
 };
 $snowboarder = array_filter($teilnehmer, 'ist_snowboard');
-$einzelBlatt('Einzelwertung', array_filter($teilnehmer, fn($t) => !ist_snowboard($t)));
-if (mit_snowboard($rennen) || $snowboarder) {
+if (mit_einzelwertung($rennen)) {
+    $einzelBlatt('Einzelwertung', array_filter($teilnehmer, fn($t) => !ist_snowboard($t)));
+}
+if (mit_einzelwertung($rennen) && (mit_snowboard($rennen) || $snowboarder)) {
     $einzelBlatt('Snowboard', $snowboarder);
 }
 
 /* ---------- Blätter Mannschafts- und Familienwertung ---------- */
-$gruppenBlatt = function (string $titel, string $spalte, array $liste, int $n) use ($ss): void {
+$gruppenBlatt = function (string $titel, string $spalte, array $wertungen, int $n, bool $mitVerein = false) use ($ss): void {
     $sh = $ss->createSheet();
     $sh->setTitle($titel);
-    excel_kopf($sh, ['Rang', $spalte, 'Summe', 'Gewertete Zeiten (' . $n . ' beste)', 'Alle Mitglieder']);
+    $mitKlasse = array_keys($wertungen) !== [''];
+    excel_kopf($sh, array_merge($mitKlasse ? ['Klasse'] : [], ['Rang', $spalte], $mitVerein ? ['Verein / Körperschaft'] : [],
+        ['Summe', 'Gewertete Zeiten (' . $n . ' beste)', 'Alle Mitglieder']));
     $row = 2;
-    foreach ($liste as $g) {
-        excel_zeile($sh, $row++, [
-            $g['rang'] ? (int) $g['rang'] : '',
-            $g['name'],
-            $g['ok'] ? zeit_format($g['summe']) : 'nicht gewertet',
-            implode(', ', array_map(fn($t) => $t['vorname'] . ' ' . $t['nachname'] . ' ' . zeit_format($t['zeit']), $g['gewertet'])),
-            implode(', ', array_map(fn($t) => $t['vorname'] . ' ' . $t['nachname'], $g['alle'])),
-        ]);
+    foreach ($wertungen as $klasse => $liste) {
+        foreach ($liste as $g) {
+            excel_zeile($sh, $row++, [
+                ...($mitKlasse ? [(string) $klasse] : []),
+                $g['rang'] ? (int) $g['rang'] : '',
+                $g['name'],
+                ...($mitVerein ? [(string) ($g['alle'][0]['mannschaft_verein'] ?? '')] : []),
+                $g['ok'] ? zeit_format($g['summe']) : 'nicht gewertet',
+                implode(', ', array_map(fn($t) => $t['vorname'] . ' ' . $t['nachname'] . ' ' . zeit_format($t['zeit']), $g['gewertet'])),
+                implode(', ', array_map(fn($t) => $t['vorname'] . ' ' . $t['nachname'], $g['alle'])),
+            ]);
+        }
     }
 };
 if ($rennen['typ'] !== 'einzel') {
-    $gruppenBlatt('Mannschaftswertung', 'Mannschaft', mannschaftswertung($rennen, $teilnehmer), (int) $rennen['mannschaft_wertung']);
+    $gruppenBlatt('Mannschaftswertung', 'Mannschaft', mannschaftswertungen($rennen, $teilnehmer), (int) $rennen['mannschaft_wertung'], mit_verein($rennen));
 }
 if (mit_familienwertung($rennen)) {
-    $gruppenBlatt('Familienwertung', 'Familie', familienwertung($rennen, $teilnehmer), (int) $rennen['familie_wertung']);
+    $gruppenBlatt('Familienwertung', 'Familie', ['' => familienwertung($rennen, $teilnehmer)], (int) $rennen['familie_wertung']);
 }
 
 $ss->setActiveSheetIndex(1);   // beim Öffnen gleich "Teilnehmer" zeigen

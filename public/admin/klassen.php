@@ -115,10 +115,11 @@ admin_kopf('Klassen', $user, $rennen ? 'rennen' : 'klassen');
   <p><a class="btn2" href="index.php?rennen=<?= $rennenId ?>">← Zurück zum Rennen</a></p>
   <h1 style="font-size:26px">Klassen: <?= e($rennen['name']) ?></h1>
   <p class="hinweis">Gilt nur für dieses Rennen. Änderungen wirken sofort auf Teilnehmerliste, Wertungen und Ergebnisse dieses Rennens.
-    Die Vorlage für neue Rennen pflegst du unter <a href="klassen.php">Klassen (Vorlage)</a>.</p>
+    Die Klassen für neue Rennen pflegst du in den <a href="vorlagen.php">Rennvorlagen</a>.</p>
 <?php else: ?>
-  <h1 style="font-size:26px">Klassen (Vorlage)</h1>
-  <p class="hinweis">Jedes neu angelegte Rennen bekommt eine Kopie dieser Tabelle. Bestehende Rennen ändern sich dadurch nicht –
+  <h1 style="font-size:26px">Klassen (allgemeine Vorlage)</h1>
+  <p class="hinweis">Ein Rennen, das <strong>ohne</strong> Rennvorlage angelegt wird, bekommt eine Kopie dieser Tabelle. Rennen aus einer
+    <a href="vorlagen.php">Rennvorlage</a> bekommen die Klassen der Rennvorlage. Bestehende Rennen ändern sich dadurch nicht –
     deren Klassen passt du beim jeweiligen Rennen an. Zur neuen Saison einfach „Alle Jahrgänge + 1“.</p>
 <?php endif; ?>
 
@@ -166,8 +167,8 @@ admin_kopf('Klassen', $user, $rennen ? 'rennen' : 'klassen');
     <?= post_button('klassen.php', ['aktion' => 'verschieben', 'um' => 1] + ($rennen ? ['rennen' => $rennenId] : []), 'Alle Jahrgänge + 1', 'btn2', 'Alle Jahrgänge um 1 erhöhen?') ?>
     <?= post_button('klassen.php', ['aktion' => 'verschieben', 'um' => -1] + ($rennen ? ['rennen' => $rennenId] : []), 'Alle Jahrgänge − 1', 'btn2', 'Alle Jahrgänge um 1 verringern?') ?>
     <?php if ($rennen): ?>
-      <?= post_button('klassen.php', ['aktion' => 'vorlage', 'rennen' => $rennenId], 'Aus Vorlage übernehmen', 'btn2',
-          'Die Klassen dieses Rennens durch die Vorlage ersetzen?') ?>
+      <?= post_button('klassen.php', ['aktion' => 'vorlage', 'rennen' => $rennenId], 'Aus allgemeiner Vorlage übernehmen', 'btn2',
+          'Die Klassen dieses Rennens durch die allgemeine Klassen-Vorlage ersetzen?') ?>
     <?php endif; ?>
   </div>
 </div>

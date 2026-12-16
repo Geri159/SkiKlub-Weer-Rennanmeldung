@@ -14,6 +14,7 @@ function cfg(string $key, mixed $default = null): mixed
 
 require __DIR__ . '/../src/helpers.php';
 require __DIR__ . '/../src/anmeldung.php';
+require __DIR__ . '/../src/rennvorlage.php';
 require __DIR__ . '/../src/wertung.php';
 require __DIR__ . '/../src/zeitimport.php';
 
@@ -271,6 +272,77 @@ pruefe('gleiche Zeit = unverändert', [$imp[1]['ok'], $imp[1]['aendern']], [true
 pruefe('Tippfehler = Fehler', $imp[2]['ok'], false);
 pruefe('unbekannte ID = Fehler', [$imp[3]['ok'], $imp[3]['meldung']], [false, 'ID 999 gibt es bei diesem Rennen nicht']);
 pruefe('doppelte ID = Fehler', $imp[4]['ok'], false);
+
+echo "\nRennvorlagen und Klassen\n";
+$vk = [['name' => 'Kinder', 'von' => 2016, 'bis' => 2021], ['name' => 'Jugend', 'von' => 2012, 'bis' => 2015], ['name' => 'Allg. Kl.', 'von' => 1935, 'bis' => 2011]];
+pruefe('Jahrgänge + 1', jahrgaenge_verschieben($vk, 1)[0], ['name' => 'Kinder', 'von' => 2017, 'bis' => 2022]);
+pruefe('Jahrgänge + 0 unverändert', jahrgaenge_verschieben($vk, 0), $vk);
+pruefe('Jahrgänge − 1', jahrgaenge_verschieben($vk, -1)[2], ['name' => 'Allg. Kl.', 'von' => 1934, 'bis' => 2010]);
+pruefe('Rennjahr im Dezember = nächstes Jahr', rennjahr_vorschlag('2026-12-16'), 2027);
+pruefe('Rennjahr im Februar = dieses Jahr', rennjahr_vorschlag('2027-02-01'), 2027);
+pruefe('Name ohne Jahr', [name_ohne_jahr('Klubmeisterschaft 2027'), name_ohne_jahr('3-Dörfer-Kombination 2026/27'), name_ohne_jahr('Schülerskirennen'), name_ohne_jahr('2027')],
+    ['Klubmeisterschaft', '3-Dörfer-Kombination', 'Schülerskirennen', '2027']);
+
+echo "\nMannschaft min./max., Verein, Einzelwertung\n";
+$dreiDoerfer = ['typ' => 'team', 'mannschaft_min' => 3, 'mannschaft_groesse' => 4, 'mannschaft_wertung' => 3, 'verein_abfragen' => 1, 'mannschaft_klasse' => 1, 'einzelwertung_aktiv' => 0];
+pruefe('3 bis 4 Fahrer', [mannschaft_min($dreiDoerfer), mannschaft_groesse_text($dreiDoerfer)], [3, '3–4 Fahrer']);
+pruefe('alte Rennen: feste Größe', [mannschaft_min(['mannschaft_groesse' => 4]), mannschaft_groesse_text(['mannschaft_groesse' => 4])], [4, '4 Fahrer']);
+pruefe('Verein, je Klasse, ohne Einzelwertung', [mit_verein($dreiDoerfer), mannschaft_nach_klasse($dreiDoerfer), mit_einzelwertung($dreiDoerfer)], [true, true, false]);
+pruefe('Einzelrennen: immer Einzelwertung, nie Verein', [mit_einzelwertung(['typ' => 'einzel', 'einzelwertung_aktiv' => 0]), mit_verein(['typ' => 'einzel', 'verein_abfragen' => 1])], [true, false]);
+pruefe('ältere Rennen: Einzelwertung an', mit_einzelwertung(['typ' => 'kombi']), true);
+$einst = RENN_STANDARD;
+$einst['name'] = 'Test';
+pruefe('Standard-Einstellungen gültig', einstellungen_pruefen($einst), []);
+pruefe('mindestens > höchstens = Fehler', count(einstellungen_pruefen(['mannschaft_min' => 5, 'mannschaft_groesse' => 4] + $einst)), 1);
+pruefe('gewertet > mindestens = Fehler', count(einstellungen_pruefen(['mannschaft_min' => 3, 'mannschaft_groesse' => 4, 'mannschaft_wertung' => 4] + $einst)), 1);
+pruefe('Startzeit für die DB', einstellungen_db_werte(['startzeit' => '10:00'] + $einst)[0], '10:00:00');
+
+echo "\nOptionale Mannschaftsmitglieder\n";
+pruefe('leere Person', person_leer(['p4_vorname' => ' ', 'p4_sportgeraet' => 'ski', 'p4_kategorie' => ''], 'p4_'), true);
+pruefe('Person mit Name', person_leer(['p4_vorname' => 'Eva'], 'p4_'), false);
+pruefe('nur Familienhäkchen = nicht leer', person_leer(['p4_familienwertung' => '1'], 'p4_'), false);
+
+echo "\nMannschaft in der höchsten Klasse\n";
+// Klassen in TESTKLASSEN: Kinder (jüngste) … Senioren (älteste)
+$mk = [
+    tn('A', 'Eins', 2018, 'm', 50.0, null, 'Kinderteam'),
+    tn('B', 'Eins', 2019, 'w', 51.0, null, 'Kinderteam'),
+    tn('C', 'Zwei', 2018, 'm', 49.0, null, 'Mischteam'),
+    tn('D', 'Zwei', 1985, 'w', 48.0, null, 'Mischteam'),
+    tn('E', 'Drei', 2013, 'm', 47.0, null, 'Schülerteam'),
+    tn('F', 'Drei', 1960, 'm', 46.0, null, 'Schülerteam', null, 'snowboard'),   // Snowboarder zählt nicht für die Klasse
+];
+$kl = mannschaftsklassen($mk);
+pruefe('nur Kinder → Kinder', $kl['Kinderteam']['name'], 'Kinder');
+pruefe('Kind + Erwachsene → Allgemein', $kl['Mischteam']['name'], 'Allgemein');
+pruefe('Snowboarder hebt die Klasse nicht', $kl['Schülerteam']['name'], 'Schüler');
+$mw = mannschaftswertungen(['typ' => 'team', 'mannschaft_klasse' => 1, 'mannschaft_wertung' => 2], $mk);
+pruefe('Wertung je Klasse, jüngste zuerst', array_keys($mw), ['Kinder', 'Schüler', 'Allgemein']);
+pruefe('Kinderteam gewertet', [$mw['Kinder'][0]['name'], $mw['Kinder'][0]['rang'], zeit_format($mw['Kinder'][0]['summe'])], ['Kinderteam', 1, '1:41,00']);
+pruefe('ohne Schalter: eine Wertung', array_keys(mannschaftswertungen(['typ' => 'team', 'mannschaft_klasse' => 0, 'mannschaft_wertung' => 2], $mk)), ['']);
+
+echo "\nStartnummern-Import\n";
+pruefe('Startnummer 12', startnummer_parse('12'), ['nr' => 12]);
+pruefe('Startnummer aus Excel (12.0)', startnummer_parse(12.0), ['nr' => 12]);
+pruefe('Startnummer leer', [startnummer_parse(''), startnummer_parse(null)], [[], []]);
+pruefe('Startnummer ungültig', [startnummer_parse('A12'), startnummer_parse('0'), startnummer_parse(12.5), startnummer_parse('12345')], [null, null, null, null]);
+$nrMap = [
+    7 => ['id' => 7, 'vorname' => 'Anna', 'nachname' => 'Tester', 'zeit' => null, 'status' => null, 'startnummer' => null],
+    8 => ['id' => 8, 'vorname' => 'Max', 'nachname' => 'Tester', 'zeit' => 61.07, 'status' => null, 'startnummer' => 5],
+    9 => ['id' => 9, 'vorname' => 'Tobi', 'nachname' => 'Beispiel', 'zeit' => null, 'status' => null, 'startnummer' => 9],
+];
+$imp = import_pruefen([
+    2 => ['id' => 7, 'zeit' => '', 'startnr' => '1'],
+    3 => ['id' => 8, 'zeit' => '1:01,07', 'startnr' => 5],
+    4 => ['id' => 9, 'zeit' => '0:59,00', 'startnr' => '1'],
+], $nrMap);
+pruefe('nur Startnummer neu', [$imp[0]['ok'], $imp[0]['nr_aendern'], $imp[0]['zeit_aendern'], $imp[0]['nr_neu'], $imp[0]['meldung']], [true, true, false, 1, 'OK – Startnummer']);
+pruefe('beides unverändert', [$imp[1]['ok'], $imp[1]['aendern']], [true, false]);
+pruefe('doppelte Startnummer = Fehler, Zeit auch nicht', [$imp[2]['ok'], $imp[2]['zeit_aendern']], [false, false]);
+$imp = import_pruefen([2 => ['id' => 7, 'zeit' => null, 'startnr' => '9']], $nrMap);
+pruefe('Startnummer einer anderen Person = Fehler', [$imp[0]['ok'], $imp[0]['meldung']], [false, 'Startnummer 9 hat schon Tobi Beispiel (ID 9)']);
+$imp = import_pruefen([2 => ['id' => 7, 'zeit' => null, 'startnr' => '9'], 3 => ['id' => 9, 'zeit' => null, 'startnr' => '10']], $nrMap);
+pruefe('Startnummern tauschen erlaubt', [$imp[0]['ok'], $imp[1]['ok']], [true, true]);
 
 echo "\nDatenschutz\n";
 pruefe('ohne datenschutz_url eigene Seite', datenschutz_link(), 'datenschutz.php');

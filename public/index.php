@@ -39,7 +39,7 @@ seite_kopf('Anmeldung Skirennen');
       <?php if ($status === 'bald'): ?>Anmeldung ab <?= e(anmeldestart_text($r)) ?> · <?php endif; ?>Anmeldeschluss: <?= e(anmeldeschluss_text($r)) ?> · <?= (int) $r['anzahl'] ?> angemeldet
     </div>
     <?php if ($team): ?>
-      <div class="hinweis">Mannschaft: <?= (int) $r['mannschaft_groesse'] ?> Fahrer, die <?= (int) $r['mannschaft_wertung'] ?> besten Zeiten zählen</div>
+      <div class="hinweis">Mannschaft: <?= e(mannschaft_groesse_text($r)) ?>, die <?= (int) $r['mannschaft_wertung'] ?> besten Zeiten zählen</div>
     <?php endif; ?>
     <div class="knoepfe">
       <?php if ($offen && $einzel): ?>
@@ -52,7 +52,7 @@ seite_kopf('Anmeldung Skirennen');
         <span class="klein"><?= $status === 'bald' ? 'Anmeldung noch nicht offen' : 'Anmeldung geschlossen' ?></span>
       <?php endif; ?>
       <?php if ((int) $r['anzahl'] > 0): ?>
-        <a class="btn2" href="startliste.php?rennen=<?= (int) $r['id'] ?>">Startliste</a>
+        <a class="btn2" href="startliste.php?rennen=<?= (int) $r['id'] ?>">Nennliste</a>
       <?php endif; ?>
       <?php if ((int) $r['ergebnisse_veroeffentlicht'] === 1 && is_file(__DIR__ . '/ergebnisse.php')): ?>
         <a class="btn2" href="ergebnisse.php?rennen=<?= (int) $r['id'] ?>">Ergebnisse</a>

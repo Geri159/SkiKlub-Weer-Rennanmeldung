@@ -107,7 +107,12 @@ admin_kopf('Rennen', $user, 'rennen');
 ?>
 <div class="kopfzeile">
   <h1>Rennen</h1>
-  <?php if ($rennenVerwalten): ?><a class="btn" href="rennen.php">+ Neues Rennen</a><?php endif; ?>
+  <?php if ($rennenVerwalten): ?>
+    <div class="knoepfe" style="margin:0">
+      <a class="btn" href="vorlagen.php">+ Neues Rennen aus Vorlage</a>
+      <a class="btn2" href="rennen.php">+ Neues Rennen (leer)</a>
+    </div>
+  <?php endif; ?>
 </div>
 
 <?php if (!$alleRennen): ?>
@@ -134,7 +139,8 @@ admin_kopf('Rennen', $user, 'rennen');
       <h2><?= e($rennen['name']) ?></h2>
       <div class="hinweis">
         <?= e(renntermin_text($rennen)) ?> · <?= e($rennen['ort']) ?> · <?= e(RENNART_TEXT[$rennen['typ']] ?? '') ?>
-        <?php if ($rennen['typ'] !== 'einzel'): ?>(<?= (int) $rennen['mannschaft_groesse'] ?> Fahrer, <?= (int) $rennen['mannschaft_wertung'] ?> gewertet)<?php endif; ?>
+        <?php if ($rennen['typ'] !== 'einzel'): ?>(<?= e(mannschaft_groesse_text($rennen)) ?>, <?= (int) $rennen['mannschaft_wertung'] ?> gewertet<?= mannschaft_nach_klasse($rennen) ? ', je Klasse' : '' ?><?= mit_verein($rennen) ? ', mit Verein' : '' ?>)
+        <?php if (!mit_einzelwertung($rennen)): ?>· ohne Einzelwertung<?php endif; ?><?php endif; ?>
         · <?= mit_familienwertung($rennen) ? 'mit Familienwertung' : 'ohne Familienwertung' ?>
         <?php if (mit_snowboard($rennen)): ?>· mit Snowboard<?= $rennen['typ'] !== 'einzel' && !snowboard_in_mannschaft($rennen) ? ' (nicht in Mannschaften)' : '' ?><?php endif; ?>
         <?php if (anmeldestart_text($rennen) !== ''): ?>· Anmeldestart <?= e(anmeldestart_text($rennen)) ?><?php endif; ?>
@@ -163,7 +169,7 @@ admin_kopf('Rennen', $user, 'rennen');
           <a class="btn2" href="klassen.php?rennen=<?= (int) $rennen['id'] ?>">Klassen</a>
         <?php endif; ?>
         <?php if (is_file(__DIR__ . '/import.php')): ?>
-          <a class="btn2" href="import.php?rennen=<?= (int) $rennen['id'] ?>">Zeiten importieren</a>
+          <a class="btn2" href="import.php?rennen=<?= (int) $rennen['id'] ?>">Zeiten/Startnr. importieren</a>
         <?php endif; ?>
         <?php if (is_file(__DIR__ . '/export.php')): ?>
           <a class="btn btn-gruen" href="export.php?rennen=<?= (int) $rennen['id'] ?>">Excel exportieren</a>
@@ -197,6 +203,7 @@ admin_kopf('Rennen', $user, 'rennen');
         <table class="liste streifen sortierbar" id="tn-tabelle">
           <thead><tr>
             <th data-typ="zahl" class="zahl">ID</th>
+            <th data-typ="zahl" class="zahl" title="Startnummer (aus der Zeitnehmung, per Excel-Import)">Startnr.</th>
             <th data-typ="text">Name</th>
             <th data-typ="zahl">Jg.</th>
             <th data-typ="text">Wohnort</th>
@@ -214,6 +221,7 @@ admin_kopf('Rennen', $user, 'rennen');
           ?>
             <tr id="t<?= (int) $t['id'] ?>">
               <td class="zahl grau"><?= (int) $t['id'] ?></td>
+              <td class="zahl" data-sort="<?= $t['startnummer'] !== null ? (int) $t['startnummer'] : 99999 ?>"><?= $t['startnummer'] !== null ? (int) $t['startnummer'] : '<span class="grau">–</span>' ?></td>
               <td data-sort="<?= e($t['nachname'] . ' ' . $t['vorname']) ?>">
                 <strong><?= e($t['nachname']) ?></strong> <?= e($t['vorname']) ?>
                 <div class="unterzeile"><?= e($t['email']) ?><?= ($t['handy'] ?? '') !== '' ? ' · ' . e($t['handy']) : '' ?></div>
@@ -222,7 +230,7 @@ admin_kopf('Rennen', $user, 'rennen');
               <td><?= e($t['wohnort'] ?? '') ?></td>
               <td><?= e($t['kategorie']) ?></td>
               <td><?= e($t['klasse']) ?></td>
-              <td><?= e($t['mannschaft'] ?? '') ?></td>
+              <td><?= e($t['mannschaft'] ?? '') ?><?php if (($t['mannschaft_verein'] ?? '') !== ''): ?><div class="unterzeile"><?= e($t['mannschaft_verein']) ?></div><?php endif; ?></td>
               <?php if (mit_familienwertung($rennen)): ?><td><?= (int) $t['familienwertung'] === 1 ? e($t['familie'] ?: 'Familie ' . $t['nachname']) : '' ?></td><?php endif; ?>
               <td class="zahl" data-sort="<?= $sortZeit ?>"><?= hat_zeit($t) || ($t['status'] ?? null) ? e(zeit_oder_status($t)) : '<span class="grau">–</span>' ?></td>
               <td data-sort="<?= nenngeld_bezahlt($t) ? 'bezahlt' : 'offen' ?>">
@@ -247,12 +255,15 @@ admin_kopf('Rennen', $user, 'rennen');
       <?php endif; ?>
 
     <?php elseif ($tab === 'team' || $tab === 'fam'):
-        $liste = $tab === 'team' ? mannschaftswertung($rennen, $teilnehmer) : familienwertung($rennen, $teilnehmer);
+        $wertungen = $tab === 'team' ? mannschaftswertungen($rennen, $teilnehmer) : ['' => familienwertung($rennen, $teilnehmer)];
         $n = $tab === 'team' ? (int) $rennen['mannschaft_wertung'] : (int) $rennen['familie_wertung'];
+        $mitVerein = $tab === 'team' && mit_verein($rennen);
     ?>
-      <?php if (!$liste): ?>
+      <?php if (!array_filter($wertungen)): ?>
         <p>Noch keine <?= $tab === 'team' ? 'Mannschaften' : 'Familien' ?> angemeldet.</p>
       <?php else: ?>
+      <?php foreach ($wertungen as $klasse => $liste): ?>
+      <?php if ($klasse !== ''): ?><h3 style="margin:18px 0 8px">Klasse <?= e($klasse) ?></h3><?php endif; ?>
       <div class="tabelle-box">
         <table class="liste streifen">
           <thead><tr><th>Rang</th><th><?= $tab === 'team' ? 'Mannschaft' : 'Familie' ?></th><th>Mitglieder (Zeit)</th><th class="zahl">Summe</th><?php if ($tab === 'team'): ?><th>Nenngeld</th><?php endif; ?><?php if ($rennenVerwalten && $tab === 'team'): ?><th></th><?php endif; ?></tr></thead>
@@ -260,7 +271,7 @@ admin_kopf('Rennen', $user, 'rennen');
           <?php foreach ($liste as $g): ?>
             <tr>
               <td><strong><?= $g['rang'] ? (int) $g['rang'] . '.' : '–' ?></strong></td>
-              <td><strong><?= e($g['name']) ?></strong></td>
+              <td><strong><?= e($g['name']) ?></strong><?php if ($mitVerein && ($g['alle'][0]['mannschaft_verein'] ?? '') !== ''): ?><div class="unterzeile"><?= e($g['alle'][0]['mannschaft_verein']) ?></div><?php endif; ?></td>
               <td class="umbruch"><?= e(implode(', ', array_map(fn($t) => $t['vorname'] . ' ' . $t['nachname'] . ' (' . zeit_oder_status($t) . ')', $g['alle']))) ?></td>
               <td class="zahl"><?= $g['ok'] ? e(zeit_format($g['summe'])) : 'nicht gewertet' ?></td>
               <?php if ($tab === 'team'): ?>
@@ -276,7 +287,8 @@ admin_kopf('Rennen', $user, 'rennen');
           </tbody>
         </table>
       </div>
-      <p class="klein">Wertung: Summe der <?= $n ?> besten Zeiten. Weniger als <?= $n ?> Zeiten = nicht gewertet.</p>
+      <?php endforeach; ?>
+      <p class="klein">Wertung: Summe der <?= $n ?> besten Zeiten. Weniger als <?= $n ?> Zeiten = nicht gewertet.<?= $tab === 'team' && mannschaft_nach_klasse($rennen) ? ' Jede Mannschaft startet in der höchsten Klasse ihrer Mitglieder.' : '' ?></p>
       <?php endif; ?>
     <?php endif; ?>
   <?php endif; ?>

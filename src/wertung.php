@@ -9,7 +9,7 @@ declare(strict_types=1);
 function teilnehmer_liste(array $rennen): array
 {
     $stmt = db()->prepare(
-        'SELECT t.*, m.name AS mannschaft, m.bezahlt_am AS mannschaft_bezahlt_am
+        'SELECT t.*, m.name AS mannschaft, m.verein AS mannschaft_verein, m.bezahlt_am AS mannschaft_bezahlt_am
            FROM teilnehmer t
            LEFT JOIN mannschaft m ON m.id = t.mannschaft_id
           WHERE t.rennen_id = ?
@@ -117,6 +117,54 @@ function gruppenwertung(array $teilnehmer, callable $schluessel, int $n): array
 function mannschaftswertung(array $rennen, array $teilnehmer): array
 {
     return gruppenwertung($teilnehmer, fn($t) => (string) ($t['mannschaft'] ?? ''), (int) $rennen['mannschaft_wertung']);
+}
+
+/**
+ * Klasse jeder Mannschaft = höchste (älteste) Klasse ihrer Mitglieder. Snowboarder und Personen ohne Klasse zählen nicht.
+ * @return array<string, array{name: string, sort: int}> Mannschaftsname → Klasse
+ */
+function mannschaftsklassen(array $teilnehmer): array
+{
+    $ergebnis = [];
+    foreach ($teilnehmer as $t) {
+        $m = (string) ($t['mannschaft'] ?? '');
+        if ($m === '') {
+            continue;
+        }
+        $ergebnis[$m] ??= ['name' => 'ohne Klasse', 'sort' => 999];
+        if (ist_snowboard($t) || $t['klasse'] === '–') {
+            continue;
+        }
+        $sort = (int) ($t['klasse_sort'] ?? 99);
+        if ($ergebnis[$m]['sort'] === 999 || $sort > $ergebnis[$m]['sort']) {
+            $ergebnis[$m] = ['name' => (string) $t['klasse'], 'sort' => $sort];
+        }
+    }
+    return $ergebnis;
+}
+
+/**
+ * Mannschaftswertung, bei mannschaft_nach_klasse() getrennt je Klasse (jüngste zuerst).
+ * @return array<string, array> Klasse → Wertung; ohne Aufteilung ein Eintrag mit Schlüssel ''
+ */
+function mannschaftswertungen(array $rennen, array $teilnehmer): array
+{
+    if (!mannschaft_nach_klasse($rennen)) {
+        return ['' => mannschaftswertung($rennen, $teilnehmer)];
+    }
+    $klassen = mannschaftsklassen($teilnehmer);
+    $gruppen = [];
+    foreach ($teilnehmer as $t) {
+        $m = (string) ($t['mannschaft'] ?? '');
+        if ($m === '') {
+            continue;
+        }
+        $k = $klassen[$m];
+        $gruppen[$k['name']]['sort'] = $k['sort'];
+        $gruppen[$k['name']]['tn'][] = $t;
+    }
+    uasort($gruppen, fn($a, $b) => $a['sort'] <=> $b['sort']);
+    return array_map(fn($g) => mannschaftswertung($rennen, $g['tn']), $gruppen);
 }
 
 /** Snowboarder zählen nur mit, wenn das beim Rennen eingestellt ist (snowboard_familie). */

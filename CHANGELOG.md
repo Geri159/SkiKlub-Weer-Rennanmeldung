@@ -5,6 +5,27 @@ Versionsnummern nach dem Schema Haupt.Neben.Korrektur.
 
 ## [Unveröffentlicht]
 ### Neu
+- **Rennvorlagen** (Verwaltung → Vorlagen): alle Einstellungen eines Rennens mit eigener Klassentabelle und Saison, ohne Termine.
+  „Neues Rennen daraus“ mit Vorschau der Klassen; die Jahrgänge werden um (Rennjahr − Saison) verschoben. Beim Rennen
+  „Als Vorlage speichern“ (ersetzt eine Vorlage mit gleichem Namen). Die drei Rennen des Vereins sind als Vorlagen angelegt
+  (Klubmeisterschaft, Schülerskirennen, 3-Dörfer-Kombination); Klassen von Klubmeisterschaft und Schülerskirennen = Kopie der
+  allgemeinen Klassen-Vorlage, bitte laut Ausschreibung anpassen.
+- **Mannschaft mit mindestens/höchstens** Fahrern (z. B. 3 bis 4): Personen über der Mindestzahl sind im Formular optional.
+- **Verein / Körperschaft** je Mannschaft (beim Rennen einschaltbar, dann Pflicht): Formular, Korrektur, Nennliste (am Handy
+  ausgeblendet), Ergebnisse, Verwaltung, Excel-Export und Datensicherung.
+- **Mannschaft in der höchsten Klasse werten** (beim Rennen schaltbar): eine Mannschaftswertung je Klasse, die älteste Person
+  bestimmt die Klasse, keine Trennung nach m/w (Ergebnisse, Verwaltung, Excel, Nennliste).
+- **Einzelwertung veröffentlichen** beim Rennen abschaltbar (bei Mannschaftsrennen nur Mannschaftswertung in Ergebnissen und Excel).
+- **Hinweis zur Familienwertung** je Rennen (z. B. „Nur gemeinsam mit einem Elternteil.“), steht im Anmeldeformular.
+- **Startnummer** je Person: kommt aus der Zeitnehmung über den Excel-Import (neue Spalte O „Startnr.“, Zeit bleibt in Spalte K);
+  Prüfung auf doppelte Nummern; angezeigt in Nennliste, Verwaltung, Export und Sicherung.
+- `sql/migration_008_rennvorlagen.sql` (bestehende Rennen: feste Mannschaftsgröße wie bisher, Einzelwertung an)
+- Tests für Vorlagen, Jahrgänge verschieben, Mannschaft je Klasse, optionale Mitglieder und Startnummern-Import (146 Prüfungen)
+### Geändert
+- „Startliste“ heißt jetzt **„Nennliste“** (Button, Überschrift, Einwilligungstext, Datenschutz); die Adresse `startliste.php` bleibt.
+- Verwaltung „Rennen“: „+ Neues Rennen aus Vorlage“ und „+ Neues Rennen (leer)“; „Klassen“ heißt „Klassen (allgemeine Vorlage)“
+  und gilt nur noch für Rennen ohne Rennvorlage.
+- Import heißt „Zeiten/Startnr. importieren“; eine Datei nur mit Startnummern (ohne Spalte „Zeit“) geht auch.
 - **Wohnort und Handynummer** bei der Anmeldung: Einzel je Person beides Pflicht; Mannschaft: Handynummer der Ansprechperson
   Pflicht, je Mitglied Wohnort Pflicht und Handynummer optional (leer = Ansprechperson). Nie öffentlich; sichtbar in der
   Teilnehmerliste der Verwaltung (Spalte Wohnort, Handy unter der E-Mail), korrigierbar unter „Anmeldung bearbeiten“, im

@@ -21,9 +21,12 @@ $teilnehmer = teilnehmer_liste($rennen);
 // Reiter „Snowboard“, wenn das Rennen Snowboard anbietet oder schon Snowboarder angemeldet sind
 $hatSnowboard = mit_snowboard($rennen) || array_filter($teilnehmer, 'ist_snowboard');
 
-$tabs = ['einzel' => $hatSnowboard ? 'Einzelwertung Ski' : 'Einzelwertung'];
-if ($hatSnowboard) {
-    $tabs['snowboard'] = 'Snowboard';
+$tabs = [];
+if (mit_einzelwertung($rennen)) {   // bei Mannschaftsrennen abschaltbar
+    $tabs['einzel'] = $hatSnowboard ? 'Einzelwertung Ski' : 'Einzelwertung';
+    if ($hatSnowboard) {
+        $tabs['snowboard'] = 'Snowboard';
+    }
 }
 if ($rennen['typ'] !== 'einzel') {
     $tabs['team'] = 'Mannschaftswertung';
@@ -31,9 +34,9 @@ if ($rennen['typ'] !== 'einzel') {
 if (mit_familienwertung($rennen)) {
     $tabs['fam'] = 'Familienwertung';
 }
-$tab = (string) ($_GET['tab'] ?? 'einzel');
+$tab = (string) ($_GET['tab'] ?? '');
 if (!isset($tabs[$tab])) {
-    $tab = 'einzel';
+    $tab = (string) array_key_first($tabs);
 }
 
 $statusText = ['DNF' => 'ausgeschieden', 'DNS' => 'nicht gestartet', 'DSQ' => 'disqualifiziert'];
@@ -91,20 +94,24 @@ seite_kopf('Ergebnisse ' . $rennen['name']);
   <?php endif; ?>
 
 <?php else:
-    $liste = $tab === 'team' ? mannschaftswertung($rennen, $teilnehmer) : familienwertung($rennen, $teilnehmer);
+    $wertungen = $tab === 'team' ? mannschaftswertungen($rennen, $teilnehmer) : ['' => familienwertung($rennen, $teilnehmer)];
     $n = $tab === 'team' ? (int) $rennen['mannschaft_wertung'] : (int) $rennen['familie_wertung'];
+    $mitVerein = $tab === 'team' && mit_verein($rennen);
 ?>
-  <?php if (!$liste): ?>
+  <?php if (!array_filter($wertungen)): ?>
     <div class="box">Keine <?= $tab === 'team' ? 'Mannschaften' : 'Familien' ?> in der Wertung.</div>
   <?php else: ?>
+  <?php foreach ($wertungen as $klasse => $liste): ?>
+  <?php if ($klasse !== ''): ?><h2 style="margin:20px 0 8px"><?= e($klasse) ?></h2><?php endif; ?>
   <div class="tabelle-box">
     <table class="liste">
-      <thead><tr><th>Rang</th><th><?= $tab === 'team' ? 'Mannschaft' : 'Familie' ?></th><th>Gewertete Zeiten</th><th class="zahl">Summe</th></tr></thead>
+      <thead><tr><th>Rang</th><th><?= $tab === 'team' ? 'Mannschaft' : 'Familie' ?></th><?php if ($mitVerein): ?><th class="nur-breit">Verein / Körperschaft</th><?php endif; ?><th>Gewertete Zeiten</th><th class="zahl">Summe</th></tr></thead>
       <tbody>
       <?php foreach ($liste as $g): ?>
         <tr>
           <td><strong><?= $g['rang'] ? (int) $g['rang'] . '.' : '–' ?></strong></td>
           <td><strong><?= e($g['name']) ?></strong></td>
+          <?php if ($mitVerein): ?><td class="nur-breit"><?= e($g['alle'][0]['mannschaft_verein'] ?? '') ?></td><?php endif; ?>
           <td class="umbruch"><?= e(implode(', ', array_map(fn($t) => $t['vorname'] . ' ' . $t['nachname'] . ' (' . zeit_format($t['zeit']) . ')', $g['gewertet']))) ?></td>
           <td class="zahl"><?= $g['ok'] ? e(zeit_format($g['summe'])) : 'nicht gewertet' ?></td>
         </tr>
@@ -112,7 +119,8 @@ seite_kopf('Ergebnisse ' . $rennen['name']);
       </tbody>
     </table>
   </div>
-  <p class="klein">Wertung: Summe der <?= $n ?> besten Zeiten. Mit weniger als <?= $n ?> Zeiten nicht gewertet.</p>
+  <?php endforeach; ?>
+  <p class="klein">Wertung: Summe der <?= $n ?> besten Zeiten. Mit weniger als <?= $n ?> Zeiten nicht gewertet.<?= $tab === 'team' && mannschaft_nach_klasse($rennen) ? ' Jede Mannschaft wird in der höchsten Klasse ihrer Mitglieder gewertet.' : '' ?></p>
   <?php endif; ?>
 <?php endif; ?>
 <?php seite_fuss();

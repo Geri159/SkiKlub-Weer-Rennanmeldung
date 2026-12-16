@@ -45,6 +45,7 @@ function admin_kopf(string $titel, ?array $user, string $aktiv = ''): void
         <a class="<?= $aktiv === 'benutzer' ? 'btn' : 'btn2' ?>" href="benutzer.php">Benutzer</a>
       <?php endif; ?>
       <?php if (darf_rennen_verwalten($user)): ?>
+        <a class="<?= $aktiv === 'vorlagen' ? 'btn' : 'btn2' ?>" href="vorlagen.php">Vorlagen</a>
         <a class="<?= $aktiv === 'klassen' ? 'btn' : 'btn2' ?>" href="klassen.php">Klassen</a>
       <?php endif; ?>
       <?php if ($user['rolle'] === 'admin'): ?>

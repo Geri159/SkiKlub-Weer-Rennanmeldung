@@ -38,12 +38,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $rennen = db()->query('SELECT * FROM rennen ORDER BY datum, id')->fetchAll();
     excel_blatt($ss, 'Rennen',
-        ['ID', 'Name', 'Datum', 'Startzeit', 'Ort', 'Anmeldestart', 'Anmeldeschluss', 'Rennart', 'Fahrer pro Mannschaft', 'Gewertet Mannschaft', 'Familienwertung', 'Gewertet Familie', 'Ergebnisse veröffentlicht', 'Angelegt'],
+        ['ID', 'Name', 'Datum', 'Startzeit', 'Ort', 'Anmeldestart', 'Anmeldeschluss', 'Rennart', 'Fahrer pro Mannschaft', 'Gewertet Mannschaft', 'Familienwertung', 'Gewertet Familie', 'Ergebnisse veröffentlicht', 'Angelegt', 'Weitere Einstellungen'],
         array_map(fn($r) => [
             (int) $r['id'], $r['name'], datum_format($r['datum']), uhrzeit_format($r['startzeit'] ?? null), $r['ort'],
             anmeldestart_text($r), $r['anmeldeschluss'] ? anmeldeschluss_text($r) : '',
-            RENNART_TEXT[$r['typ']] ?? $r['typ'], (int) $r['mannschaft_groesse'], (int) $r['mannschaft_wertung'],
+            RENNART_TEXT[$r['typ']] ?? $r['typ'], mannschaft_groesse_text($r), (int) $r['mannschaft_wertung'],
             mit_familienwertung($r) ? 'ja' : 'nein', (int) $r['familie_wertung'], (int) $r['ergebnisse_veroeffentlicht'] === 1 ? 'ja' : 'nein', (string) $r['erstellt_am'],
+            einstellungen_text($r),
         ], $rennen)
     );
 
@@ -52,9 +53,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
            FROM mannschaft m JOIN rennen r ON r.id = m.rennen_id ORDER BY r.datum, m.name'
     )->fetchAll();
     excel_blatt($ss, 'Mannschaften',
-        ['ID', 'Rennen-ID', 'Rennen', 'Mannschaft', 'E-Mail Ansprechperson', 'Handy Ansprechperson', 'Mitglieder', 'Nenngeld bezahlt am', 'Angemeldet'],
+        ['ID', 'Rennen-ID', 'Rennen', 'Mannschaft', 'Verein / Körperschaft', 'E-Mail Ansprechperson', 'Handy Ansprechperson', 'Mitglieder', 'Nenngeld bezahlt am', 'Angemeldet'],
         array_map(fn($m) => [
-            (int) $m['id'], (int) $m['rennen_id'], $m['rennen'], $m['name'], $m['kontakt_email'], $m['kontakt_handy'] ?? '', (int) $m['anzahl'], (string) ($m['bezahlt_am'] ?? ''), (string) $m['erstellt_am'],
+            (int) $m['id'], (int) $m['rennen_id'], $m['rennen'], $m['name'], $m['verein'] ?? '', $m['kontakt_email'], $m['kontakt_handy'] ?? '', (int) $m['anzahl'], (string) ($m['bezahlt_am'] ?? ''), (string) $m['erstellt_am'],
         ], $mannschaften)
     );
 
@@ -67,15 +68,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     )->fetchAll();
     excel_blatt($ss, 'Teilnehmer',
         ['ID', 'Rennen-ID', 'Rennen', 'Nachname', 'Vorname', 'Jahrgang', 'Kategorie', 'Ski/Snowboard', 'Klasse', 'E-Mail', 'Wohnort', 'Handy', 'Mannschaft',
-         'Familienwertung', 'Familie', 'Zeit', 'Status', 'Nenngeld', 'Einwilligung am', 'Angemeldet'],
+         'Familienwertung', 'Familie', 'Zeit', 'Status', 'Nenngeld', 'Einwilligung am', 'Angemeldet', 'Startnr.'],
         array_map(fn($t) => [
             (int) $t['id'], (int) $t['rennen_id'], $t['rennen'], $t['nachname'], $t['vorname'], (int) $t['geburtsjahr'],
             $t['kategorie'], SPORTGERAET_TEXT[$t['sportgeraet']] ?? '', klasse_der_person($t, klassen_des_rennens((int) $t['rennen_id'])), $t['email'], $t['wohnort'] ?? '', $t['handy'] ?? '', $t['mannschaft'] ?? '',
             (int) $t['familienwertung'] === 1 ? 'ja' : 'nein', $t['familie'] ?? '',
             $t['zeit'] !== null ? zeit_format((float) $t['zeit']) : '', $t['status'] ?? '',
             $t['mannschaft_id'] ? 'über Mannschaft' : ($t['bezahlt_am'] ? 'bezahlt ' . $t['bezahlt_am'] : 'offen'),
-            (string) $t['einwilligung_am'], (string) $t['erstellt_am'],
+            (string) $t['einwilligung_am'], (string) $t['erstellt_am'], $t['startnummer'] !== null ? (int) $t['startnummer'] : '',
         ], $teilnehmer)
+    );
+
+    $vorlagen = vorlagen_liste();
+    $vorlageKlassen = [];
+    foreach ($vorlagen as $v) {
+        $vorlageKlassen[] = implode(', ', array_map(fn($k) => "{$k['name']} {$k['von']}–{$k['bis']}", klassen_der_vorlage((int) $v['id'])));
+    }
+    excel_blatt($ss, 'Vorlagen',
+        ['ID', 'Name', 'Saison', 'Startzeit', 'Ort', 'Einstellungen', 'Klassen'],
+        array_map(fn($v, $k) => [
+            (int) $v['id'], $v['name'], (int) $v['saison'], uhrzeit_format($v['startzeit'] ?? null), $v['ort'], einstellungen_text($v), $k,
+        ], $vorlagen, $vorlageKlassen)
     );
 
     $benutzer = db()->query('SELECT id, benutzername, rolle, aktiv, letzter_login, erstellt_am FROM benutzer ORDER BY benutzername')->fetchAll();

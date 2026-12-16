@@ -28,26 +28,27 @@ Er arbeitet am **Windows-Laptop (PowerShell)** und auf der Test-VM per `ssh test
 ## Aufbau
 | Pfad | Inhalt |
 |---|---|
-| `public/` | DocumentRoot. `index.php` (Rennübersicht), `anmelden.php`, `danke.php`, `startliste.php`, `ergebnisse.php`, `datenschutz.php` (Angaben aus `verein` in config), `status.php` (nur bei debug) |
-| `public/admin/` | Verwaltung: `login`, `logout`, `index` (Rennen/Teilnehmer/Wertungen), `rennen` (anlegen/bearbeiten/löschen), `anmeldung` (Person/Mannschaft korrigieren), `benutzer`, `passwort`, `klassen` (Vorlage bzw. `?rennen=ID`), `export`, `import`, `sicherung` |
+| `public/` | DocumentRoot. `index.php` (Rennübersicht), `anmelden.php`, `danke.php`, `startliste.php` (heißt in der Oberfläche „Nennliste“), `ergebnisse.php`, `datenschutz.php` (Angaben aus `verein` in config), `status.php` (nur bei debug) |
+| `public/admin/` | Verwaltung: `login`, `logout`, `index` (Rennen/Teilnehmer/Wertungen), `rennen` (anlegen/bearbeiten/löschen, `?vorlage=ID`, „Als Vorlage speichern“), `vorlagen`/`vorlage` (Rennvorlagen), `anmeldung` (Person/Mannschaft korrigieren), `benutzer`, `passwort`, `klassen` (Vorlage bzw. `?rennen=ID`), `export`, `import`, `sicherung` |
 | `public/app_root.php` | Pfad zum App-Ordner (beim Hoster anpassbar, wenn `src/` außerhalb des Web-Ordners liegt) |
 | `src/bootstrap.php` | Config laden, `cfg()`, Fehleranzeige, Autoload, Sicherheits-Header, lädt alle Module |
 | `src/helpers.php` | `db()` (PDO), `e()`, Session, CSRF, Login/Rollen, Mail (`log`/`send`), Log, Flash, Klassen (`klasse()`, `klassen_des_rennens()`, `klasse_aus_tabelle()`, `klassen_pruefen()`, `klassen_luecken()`, `klassen_aus_vorlage()`), `feld()`, `zeit_parse()`, `zeit_text()` |
-| `src/anmeldung.php` | `person_pruefen()`, `schon_angemeldet()` – gemeinsam für Anmeldeformular und Verwaltung |
-| `src/wertung.php` | `teilnehmer_liste()`, `einzelwertung()`, `gruppenwertung()`, `mannschaftswertung()`, `familienwertung()` |
-| `src/zeitimport.php` | `import_pruefen()` – Prüfung der Excel-Zeilen, ohne PhpSpreadsheet (testbar) |
+| `src/anmeldung.php` | `person_pruefen()`, `person_leer()`, `schon_angemeldet()` – gemeinsam für Anmeldeformular und Verwaltung |
+| `src/rennvorlage.php` | `RENN_EINSTELLUNGEN` (gemeinsam für Rennen und Vorlage), `einstellungen_lesen/pruefen/felder()`, Vorlagen (`vorlage_aus_rennen()`, `rennen_klassen_aus_vorlage()`, `jahrgaenge_verschieben()`), Schalter `mannschaft_min()`, `mit_verein()`, `mannschaft_nach_klasse()`, `mit_einzelwertung()` |
+| `src/wertung.php` | `teilnehmer_liste()`, `einzelwertung()`, `gruppenwertung()`, `mannschaftswertung()`, `mannschaftswertungen()` (je Klasse), `mannschaftsklassen()`, `familienwertung()` |
+| `src/zeitimport.php` | `import_pruefen()`, `startnummer_parse()` – Prüfung der Excel-Zeilen (Zeit, Startnr.), ohne PhpSpreadsheet (testbar) |
 | `src/excel.php` | `excel_zeile/kopf/blatt/senden()` – Text immer als Text (kein Formel-Einschleusen) |
 | `src/layout.php`, `src/admin_layout.php` | Seitenrahmen; `post_button()` mit CSRF, Rückfrage, optional Icon |
 | `sql/schema.sql` | Neuaufbau – **löscht alle Tabellen**, nur für leere Datenbank |
 | `sql/testdaten.sql` | Erfundene Testdaten, nie beim Hoster |
-| `sql/migration_NNN_*.sql` | Änderungen für bestehende Datenbanken (001: Klassentabellen, 002: Familienwertung schaltbar, 003: Nenngeld, 004: Startzeit, Anmeldestart/-schluss mit Uhrzeit, 005: Snowboard, 006: Rolle Rennleiter, 007: Wohnort und Handynummer) |
+| `sql/migration_NNN_*.sql` | Änderungen für bestehende Datenbanken (001: Klassentabellen, 002: Familienwertung schaltbar, 003: Nenngeld, 004: Startzeit, Anmeldestart/-schluss mit Uhrzeit, 005: Snowboard, 006: Rolle Rennleiter, 007: Wohnort und Handynummer, 008: Rennvorlagen, Startnummer, Verein, Mannschaft min./max.) |
 | `tools/create_admin.php` | Admin anlegen (CLI) |
 | `tools/update-rennanmeldung.ps1` | Update der Test-VM: pull, Tests, scp, Rechte (`-Composer`, `-OhnePull`) |
 | `tests/run.php` | Automatische Tests der Fachlogik: `php tests/run.php` |
 | `docs/` | `testumgebung.md`, `entscheidungen.md`, `bedienung.md`, `datenschutz-homepage.md` (Vorlage für Siquando) |
 | `config.example.php` | Vorlage; echte `config.php` nie ins Repo |
 
-Datenbank: `rennen`, `mannschaft`, `teilnehmer`, `benutzer`, `login_fehlversuch`, `klasse_vorlage`, `rennen_klasse`.
+Datenbank: `rennen`, `mannschaft`, `teilnehmer`, `benutzer`, `login_fehlversuch`, `klasse_vorlage`, `rennen_klasse`, `rennen_vorlage`, `vorlage_klasse`.
 
 ## Regeln im Code
 - Datenbank nur mit Prepared Statements; jede Ausgabe durch `e()`.
@@ -59,10 +60,14 @@ Datenbank: `rennen`, `mannschaft`, `teilnehmer`, `benutzer`, `login_fehlversuch`
 
 ## Fachliche Regeln (mit dem Verein abgestimmt)
 - **Rennart** je Rennen: `einzel`, `team`, `kombi`; das Anmeldeformular zeigt nur Passendes.
-- **Mannschaft**: zuerst Mannschaft (Name eindeutig je Rennen, Ansprechperson), darunter genau
-  `mannschaft_groesse` Fahrer (2–10, alle Pflicht). Wertung: Summe der `mannschaft_wertung` besten Zeiten.
+- **Drei Rennen des Vereins** (Kriterienliste Dez. 2026) als **Rennvorlagen** (`rennen_vorlage` + `vorlage_klasse`, mit `saison`):
+  Klubmeisterschaft, Schülerskirennen, 3-Dörfer-Kombination. Neues Rennen aus Vorlage verschiebt die Jahrgänge um (Rennjahr − Saison).
+- **Mannschaft**: zuerst Mannschaft (Name eindeutig je Rennen, Ansprechperson, optional Pflichtfeld Verein/Körperschaft `mannschaft.verein`
+  bei `verein_abfragen`), darunter `mannschaft_min` bis `mannschaft_groesse` Fahrer (2–10; über der Mindestzahl optional).
+  Wertung: Summe der `mannschaft_wertung` besten Zeiten; bei `mannschaft_klasse` je Klasse, Mannschaft in der höchsten (ältesten)
+  Klasse ihrer Mitglieder, keine Trennung m/w. `einzelwertung_aktiv` = 0: nur Mannschaftswertung in Ergebnissen/Excel.
 - **Familie**: je Rennen ein-/ausschaltbar (`rennen.familienwertung_aktiv`, Helfer `mit_familienwertung()`); wenn aktiv:
-  Häkchen je Person + Familienname (leer → „Familie <Nachname>“); Wertung: Summe der `familie_wertung` besten Zeiten.
+  Häkchen je Person + Familienname (leer → „Familie <Nachname>“), Hinweistext je Rennen `familie_hinweis` (wird nicht geprüft); Wertung: Summe der `familie_wertung` besten Zeiten.
   Wenn aus: keine Familienfelder im Formular, kein Reiter/Excel-Blatt; vorhandene Familiendaten bleiben gespeichert.
 - **Snowboard**: je Rennen schaltbar (`rennen.snowboard_aktiv`, Helfer `mit_snowboard()`); dann je Person Ski/Snowboard
   (`teilnehmer.sportgeraet`). Snowboarder haben **keine Altersklasse** (Klasse „Snowboard“, `klasse_der_person()`), Wertung nur
@@ -84,7 +89,8 @@ Datenbank: `rennen`, `mannschaft`, `teilnehmer`, `benutzer`, `login_fehlversuch`
 - **Wohnort und Handynummer** je Person (`teilnehmer.wohnort`, `teilnehmer.handy`), bei Mannschaften Handy der Ansprechperson
   (`mannschaft.kontakt_handy`, Pflicht); Einzel: beides Pflicht; Mitglied: Wohnort Pflicht, Handy leer = Ansprechperson. Prüfung `handy_normal()`.
   Nie öffentlich (nur Verwaltung, Export, Sicherung).
-- **Startliste** öffentlich, automatisch ab der ersten Anmeldung (Button auf der Rennkarte), ohne Freigabe.
+- **Nennliste** (früher „Startliste“, Datei `startliste.php`) öffentlich, automatisch ab der ersten Anmeldung (Button auf der Rennkarte), ohne Freigabe.
+- **Startnummer** (`teilnehmer.startnummer`) vergibt das Zeitnehmungsprogramm; nur per Excel-Import (Spalte „Startnr.“), je Rennen eindeutig.
 - **Nenngeld**: in der Verwaltung abhaken (alle Rollen), Einzel je Person (`teilnehmer.bezahlt_am`),
   Mannschaft je Mannschaft (`mannschaft.bezahlt_am`, gilt für alle Mitglieder); Helfer `nenngeld_bezahlt()`. Nie öffentlich.
 - **Ergebnisse** erst öffentlich, wenn ein Administrator oder Rennleiter freigibt.

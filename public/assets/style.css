@@ -95,3 +95,8 @@ table.liste tr.gruppe td { background: #F3F4F2; font-weight: 700; }
 /* Fußzeile */
 .fusszeile { margin-top: 40px; font-size: 12px; color: #5A5E57; text-align: right; }
 .fusszeile a { color: #5A5E57; }
+
+/* Spalten, die am Handy ausgeblendet werden (z. B. Verein in der Nennliste) */
+@media (max-width: 600px) {
+  .nur-breit { display: none; }
+}

@@ -31,7 +31,9 @@ if (!in_array($art, $erlaubt, true)) {
     $art = $erlaubt[0];
 }
 
-$groesse = (int) $rennen['mannschaft_groesse'];
+$groesse = (int) $rennen['mannschaft_groesse'];   // Fahrer pro Mannschaft höchstens
+$mindestens = mannschaft_min($rennen);            // … mindestens (darüber sind die Personen optional)
+$verein = mit_verein($rennen);                    // Verein/Körperschaft je Mannschaft abfragen
 $familie = mit_familienwertung($rennen);   // Familienwertung bei diesem Rennen?
 $snowboard = mit_snowboard($rennen);       // Auswahl Ski/Snowboard bei der Einzelanmeldung
 $snowboardTeam = snowboard_in_mannschaft($rennen);   // … und bei Mannschaftsmitgliedern
@@ -74,7 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $status === 'offen') {
 
     $einwilligung = !empty($_POST['einwilligung']);
     if (!$einwilligung) {
-        $fehler[] = 'Bitte der Veröffentlichung in Start- und Ergebnisliste zustimmen.';
+        $fehler[] = 'Bitte der Veröffentlichung in Nenn- und Ergebnisliste zustimmen.';
         $markiert[] = 'einwilligung';
     }
 
@@ -122,6 +124,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $status === 'offen') {
         }
     } else {
         $teamName = feld($_POST, 'team_name');
+        $teamVerein = $verein ? feld($_POST, 'team_verein', 150) : '';
+        if ($verein && $teamVerein === '') {
+            $fehler[] = 'Verein / Körperschaft fehlt.';
+            $markiert[] = 'team_verein';
+        }
         $kontakt = mb_strtolower(feld($_POST, 'team_email', 190));
         if ($teamName === '') {
             $fehler[] = 'Mannschaftsname fehlt.';
@@ -142,6 +149,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $status === 'offen') {
 
         $personen = [];
         for ($i = 1; $i <= $groesse; $i++) {
+            if ($i > $mindestens && person_leer($_POST, "p{$i}_")) {
+                continue;   // optionale Person nicht ausgefüllt
+            }
             $personen[$i] = person_pruefen($_POST, "p{$i}_", "Person $i", false, $fehler, $markiert, $jahrMin, $jahrMax, $familie, $snowboardTeam, true, false);
         }
 
@@ -172,8 +182,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $status === 'offen') {
             $pdo = db();
             try {
                 $pdo->beginTransaction();
-                $pdo->prepare('INSERT INTO mannschaft (rennen_id, name, kontakt_email, kontakt_handy) VALUES (?, ?, ?, ?)')
-                    ->execute([$rennenId, $teamName, $kontakt, $kontaktHandy]);
+                $pdo->prepare('INSERT INTO mannschaft (rennen_id, name, verein, kontakt_email, kontakt_handy) VALUES (?, ?, ?, ?, ?)')
+                    ->execute([$rennenId, $teamName, $teamVerein, $kontakt, $kontaktHandy]);
                 $mannschaftId = (int) $pdo->lastInsertId();
                 foreach ($personen as $p) {
                     if ($p['email'] === '') {
@@ -210,6 +220,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $status === 'offen') {
                 . "die Mannschaft „{$teamName}“ ist angemeldet:\n\n"
                 . "Rennen:  {$rennen['name']}\n"
                 . 'Datum:   ' . renntermin_text($rennen) . " · {$rennen['ort']}\n"
+                . ($teamVerein !== '' ? "Verein:  {$teamVerein}\n" : '')
                 . "Handy Ansprechperson: {$kontaktHandy}\n\n"
                 . $liste
                 . "\nSportliche Grüße\n" . cfg('app.vereinsname') . "\n"
@@ -273,8 +284,10 @@ function sportgeraet_wahl(array $werte, array $markiert, string $prefix, string 
 }
 
 /** Gibt die Felder einer Person aus. */
-function person_felder(array $werte, array $markiert, string $prefix, bool $emailPflicht, string $emailHinweis, int $jahrMin, int $jahrMax, bool $familie = true, bool $snowboard = false, string $hinweis = '', bool $handyPflicht = true): void
+function person_felder(array $werte, array $markiert, string $prefix, bool $emailPflicht, string $emailHinweis, int $jahrMin, int $jahrMax, bool $familie = true, bool $snowboard = false, string $hinweis = '', bool $handyPflicht = true, bool $optional = false): void
 {
+    $st = $optional ? '' : ' *';            // optionale Mannschaftsmitglieder: keine Pflichtfelder
+    $req = $optional ? '' : ' required';
     $kat = $werte[$prefix . 'kategorie'] ?? '';
     $fam = !empty($werte[$prefix . 'familienwertung']);
     if ($snowboard) {
@@ -285,11 +298,11 @@ function person_felder(array $werte, array $markiert, string $prefix, bool $emai
     }
     ?>
     <div class="felder eng">
-      <label class="feld">Vorname *<input class="<?= k($markiert, $prefix . 'vorname') ?>" name="<?= $prefix ?>vorname" value="<?= w($werte, $prefix . 'vorname') ?>" maxlength="100" autocomplete="given-name" required></label>
-      <label class="feld">Nachname *<input class="<?= k($markiert, $prefix . 'nachname') ?>" name="<?= $prefix ?>nachname" value="<?= w($werte, $prefix . 'nachname') ?>" maxlength="100" autocomplete="family-name" required></label>
-      <label class="feld">Geburtsjahr *<input class="<?= k($markiert, $prefix . 'geburtsjahr') ?>" name="<?= $prefix ?>geburtsjahr" value="<?= w($werte, $prefix . 'geburtsjahr') ?>" inputmode="numeric" pattern="[0-9]{4}" min="<?= $jahrMin ?>" max="<?= $jahrMax ?>" placeholder="z. B. 2012" required></label>
-      <label class="feld">Kategorie *
-        <select class="<?= k($markiert, $prefix . 'kategorie') ?>" name="<?= $prefix ?>kategorie" required>
+      <label class="feld">Vorname<?= $st ?><input class="<?= k($markiert, $prefix . 'vorname') ?>" name="<?= $prefix ?>vorname" value="<?= w($werte, $prefix . 'vorname') ?>" maxlength="100" autocomplete="given-name"<?= $req ?>></label>
+      <label class="feld">Nachname<?= $st ?><input class="<?= k($markiert, $prefix . 'nachname') ?>" name="<?= $prefix ?>nachname" value="<?= w($werte, $prefix . 'nachname') ?>" maxlength="100" autocomplete="family-name"<?= $req ?>></label>
+      <label class="feld">Geburtsjahr<?= $st ?><input class="<?= k($markiert, $prefix . 'geburtsjahr') ?>" name="<?= $prefix ?>geburtsjahr" value="<?= w($werte, $prefix . 'geburtsjahr') ?>" inputmode="numeric" pattern="[0-9]{4}" min="<?= $jahrMin ?>" max="<?= $jahrMax ?>" placeholder="z. B. 2012"<?= $req ?>></label>
+      <label class="feld">Kategorie<?= $st ?>
+        <select class="<?= k($markiert, $prefix . 'kategorie') ?>" name="<?= $prefix ?>kategorie"<?= $req ?>>
           <option value="">– bitte wählen –</option>
           <option value="m"<?= $kat === 'm' ? ' selected' : '' ?>>m – männlich</option>
           <option value="w"<?= $kat === 'w' ? ' selected' : '' ?>>w – weiblich</option>
@@ -298,7 +311,7 @@ function person_felder(array $werte, array $markiert, string $prefix, bool $emai
       <label class="feld">E-Mail<?= $emailPflicht ? ' *' : '' ?><input class="<?= k($markiert, $prefix . 'email') ?>" type="email" name="<?= $prefix ?>email" value="<?= w($werte, $prefix . 'email') ?>" maxlength="190" autocomplete="email" placeholder="<?= e($emailHinweis) ?>"<?= $emailPflicht ? ' required' : '' ?>></label>
     </div>
     <div class="felder" style="margin-top:12px">
-      <label class="feld">Wohnort *<input class="<?= k($markiert, $prefix . 'wohnort') ?>" name="<?= $prefix ?>wohnort" value="<?= w($werte, $prefix . 'wohnort') ?>" maxlength="100" autocomplete="address-level2" placeholder="z. B. Weer" required></label>
+      <label class="feld">Wohnort<?= $st ?><input class="<?= k($markiert, $prefix . 'wohnort') ?>" name="<?= $prefix ?>wohnort" value="<?= w($werte, $prefix . 'wohnort') ?>" maxlength="100" autocomplete="address-level2" placeholder="z. B. Weer"<?= $req ?>></label>
       <label class="feld">Handynummer<?= $handyPflicht ? ' *' : '' ?><input class="<?= k($markiert, $prefix . 'handy') ?>" type="tel" name="<?= $prefix ?>handy" value="<?= w($werte, $prefix . 'handy') ?>" maxlength="30" autocomplete="tel" placeholder="<?= $handyPflicht ? 'z. B. 0664 1234567' : 'leer = Ansprechperson' ?>"<?= $handyPflicht ? ' required' : '' ?>></label>
     </div>
     <?php if ($handyPflicht): ?>
@@ -331,7 +344,7 @@ seite_kopf('Anmeldung ' . $rennen['name']);
 <?php if (count($erlaubt) > 1): ?>
   <p class="knoepfe">
     <a class="<?= $art === 'einzel' ? 'btn' : 'btn2' ?>" href="anmelden.php?rennen=<?= $rennenId ?>&amp;art=einzel">Einzelanmeldung</a>
-    <a class="<?= $art === 'team' ? 'btn' : 'btn2' ?>" href="anmelden.php?rennen=<?= $rennenId ?>&amp;art=team">Mannschaft (<?= $groesse ?> Fahrer)</a>
+    <a class="<?= $art === 'team' ? 'btn' : 'btn2' ?>" href="anmelden.php?rennen=<?= $rennenId ?>&amp;art=team">Mannschaft (<?= e(mannschaft_groesse_text($rennen)) ?>)</a>
   </p>
 <?php endif; ?>
 
@@ -351,7 +364,9 @@ seite_kopf('Anmeldung ' . $rennen['name']);
   <input type="hidden" name="art" value="<?= e($art) ?>">
   <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
 
+<?php $familieHinweis = $familie ? trim((string) ($rennen['familie_hinweis'] ?? '')) : ''; ?>
 <?php if ($art === 'einzel'): ?>
+  <?php if ($familieHinweis !== ''): ?><p class="info"><strong>Familienwertung:</strong> <?= e($familieHinweis) ?></p><?php endif; ?>
   <div class="box">
     <?php person_felder($werte, $markiert, '', true, '', $jahrMin, $jahrMax, $familie, $snowboard, $snowboard ? snowboard_hinweis($rennen, $familie) : ''); ?>
   </div>
@@ -359,17 +374,29 @@ seite_kopf('Anmeldung ' . $rennen['name']);
   <div class="box">
     <p class="schritt">Schritt 1 · Mannschaft</p>
     <div class="felder">
+      <?php if ($verein): ?>
+      <label class="feld">Verein / Körperschaft *<input class="<?= k($markiert, 'team_verein') ?>" name="team_verein" value="<?= w($werte, 'team_verein') ?>" maxlength="150" placeholder="z. B. Freiwillige Feuerwehr Weer" required></label>
+      <?php endif; ?>
       <label class="feld">Mannschaftsname *<input class="<?= k($markiert, 'team_name') ?>" name="team_name" value="<?= w($werte, 'team_name') ?>" maxlength="100" required></label>
       <label class="feld">E-Mail Ansprechperson *<input class="<?= k($markiert, 'team_email') ?>" type="email" name="team_email" value="<?= w($werte, 'team_email') ?>" maxlength="190" autocomplete="email" required></label>
       <label class="feld">Handynummer Ansprechperson *<input class="<?= k($markiert, 'team_handy') ?>" type="tel" name="team_handy" value="<?= w($werte, 'team_handy') ?>" maxlength="30" autocomplete="tel" placeholder="z. B. 0664 1234567" required></label>
     </div>
   </div>
+  <?php if ($mindestens < $groesse): ?>
+  <p class="schritt">Schritt 2 · <?= $mindestens ?> bis <?= $groesse ?> Mannschaftsmitglieder (<?= $groesse - $mindestens === 1 ? 'Person ' . $groesse : 'Personen ' . ($mindestens + 1) . ' bis ' . $groesse ?> optional)</p>
+  <?php else: ?>
   <p class="schritt">Schritt 2 · <?= $groesse ?> Mannschaftsmitglieder (alle Pflicht)</p>
+  <?php endif; ?>
+  <p class="info">Gewertet wird die Summe der <?= (int) $rennen['mannschaft_wertung'] ?> besten Zeiten.<?php if (mannschaft_nach_klasse($rennen)):
+      $kl = array_column(klassen_des_rennens($rennenId), 'name'); ?>
+    Die Mannschaft startet in der <strong>höchsten Klasse</strong> ihrer Mitglieder<?= $kl ? ' (' . e(implode(' → ', $kl)) . ')' : '' ?>.<?php endif; ?></p>
+  <?php if ($familieHinweis !== ''): ?><p class="info"><strong>Familienwertung:</strong> <?= e($familieHinweis) ?></p><?php endif; ?>
   <?php if ($snowboardTeam): ?><p class="info"><?= snowboard_hinweis($rennen, $familie) ?> In der Mannschaftswertung zählt die Zeit wie bei Ski.</p><?php endif; ?>
-  <?php for ($i = 1; $i <= $groesse; $i++): ?>
+  <?php for ($i = 1; $i <= $groesse; $i++): $optional = $i > $mindestens; ?>
   <div class="box">
-    <div class="person-kopf"><strong>Person <?= $i ?></strong></div>
-    <?php person_felder($werte, $markiert, "p{$i}_", false, 'leer = Ansprechperson', $jahrMin, $jahrMax, $familie, $snowboardTeam, '', false); ?>
+    <div class="person-kopf"><strong>Person <?= $i ?><?php if ($optional): ?> <span class="klein" style="font-weight:400">(optional)</span><?php endif; ?></strong>
+      <?php if ($optional): ?><span class="klein">Leer lassen, wenn ihr zu <?= $i - 1 ?> fahrt</span><?php endif; ?></div>
+    <?php person_felder($werte, $markiert, "p{$i}_", false, 'leer = Ansprechperson', $jahrMin, $jahrMax, $familie, $snowboardTeam, '', false, $optional); ?>
   </div>
   <?php endfor; ?>
 <?php endif; ?>
@@ -377,8 +404,8 @@ seite_kopf('Anmeldung ' . $rennen['name']);
   <div class="box">
     <label class="haekchen">
       <input type="checkbox" name="einwilligung" value="1"<?= !empty($werte['einwilligung']) ? ' checked' : '' ?>>
-      <span>Ich bin einverstanden, dass Name, Jahrgang, Klasse, <?= $art === 'team' ? 'Mannschaft ' : '' ?>und Zeit
-        <?= $art === 'team' ? 'aller angemeldeten Personen ' : '' ?>in der Startliste und in den Ergebnislisten auf der Homepage des
+      <span>Ich bin einverstanden, dass Name, Jahrgang, Klasse, Startnummer, <?= $art === 'team' ? ($verein ? 'Mannschaft mit Verein/Körperschaft ' : 'Mannschaft ') : '' ?>und Zeit
+        <?= $art === 'team' ? 'aller angemeldeten Personen ' : '' ?>in der Nennliste und in den Ergebnislisten auf der Homepage des
         <?= e(cfg('app.vereinsname')) ?> veröffentlicht werden. E-Mail-Adressen, Wohnort und Handynummern werden nicht veröffentlicht.
         Bei Minderjährigen bestätigt das ein Elternteil.
         <a href="<?= e(datenschutz_link()) ?>" target="_blank" rel="noopener">Datenschutzerklärung</a> *</span>
