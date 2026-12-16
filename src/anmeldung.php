@@ -96,6 +96,19 @@ function person_pruefen(array $q, string $prefix, string $label, bool $emailPfli
 }
 
 /**
+ * Sind alle Felder einer Person leer? (Optionale Mannschaftsmitglieder über der Mindestzahl.)
+ */
+function person_leer(array $q, string $prefix): bool
+{
+    foreach (['vorname', 'nachname', 'geburtsjahr', 'kategorie', 'email', 'wohnort', 'handy', 'familie'] as $f) {
+        if (feld($q, $prefix . $f) !== '') {
+            return false;
+        }
+    }
+    return empty($q[$prefix . 'familienwertung']);
+}
+
+/**
  * Ist diese Person (Vorname, Nachname, Jahrgang) bei dem Rennen schon angemeldet?
  * $ohneId: diesen Teilnehmer nicht mitzählen (beim Bearbeiten in der Verwaltung).
  */

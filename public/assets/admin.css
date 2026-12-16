@@ -102,3 +102,6 @@ table.sortierbar th[aria-sort="descending"]::after { content: " ▼"; font-size:
 @media (max-width: 480px) {
   .felder.zwei { grid-template-columns: 1fr; }
 }
+
+/* Gleichrangige Schalter (Mannschaft, Familie) ohne Einrückung */
+.snowboard.optionen .haekchen + .haekchen { margin-left: 0; }

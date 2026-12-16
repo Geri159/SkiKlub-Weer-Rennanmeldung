@@ -22,11 +22,24 @@ if ($rennen) {
     $anzahl = (int) $stmt->fetchColumn();
 }
 
-$w = $rennen ?? [
-    'name' => '', 'datum' => '', 'startzeit' => '', 'ort' => '', 'anmeldestart' => '', 'anmeldeschluss' => '', 'typ' => 'kombi',
-    'mannschaft_groesse' => 4, 'mannschaft_wertung' => 3, 'familie_wertung' => 2, 'familienwertung_aktiv' => 1,
-    'snowboard_aktiv' => 0, 'snowboard_mannschaft' => 1, 'snowboard_familie' => 1,
-];
+// Neues Rennen aus einer Vorlage (rennen.php?vorlage=ID)
+$vorlageId = $rennen ? 0 : (int) ($_POST['vorlage'] ?? $_GET['vorlage'] ?? 0);
+$vorlage = $vorlageId ? vorlage_laden($vorlageId) : null;
+if ($vorlageId && !$vorlage) {
+    flash_set('fehler', 'Vorlage nicht gefunden.');
+    redirect('vorlagen.php');
+}
+
+if ($rennen) {
+    $w = $rennen;
+} elseif ($vorlage) {
+    $w = array_merge(RENN_STANDARD, array_intersect_key($vorlage, RENN_STANDARD));
+    $w['name'] = $vorlage['name'] . ' ' . rennjahr_vorschlag();
+} else {
+    $w = RENN_STANDARD;
+}
+$w += ['datum' => '', 'anmeldestart' => '', 'anmeldeschluss' => ''];
+$w['mannschaft_min'] = mannschaft_min($w);
 // Anmeldestart und -schluss stehen in der DB als "Y-m-d H:i:s"; im Formular Datum und Uhrzeit getrennt.
 $schluss = (string) ($w['anmeldeschluss'] ?? '');
 $anfang = (string) ($w['anmeldestart'] ?? '');
@@ -35,6 +48,7 @@ $w['anfang_datum'] = substr($anfang, 0, 10);
 $w['anfang_zeit'] = strlen($anfang) > 10 ? substr($anfang, 11, 5) : '';
 $w['schluss_datum'] = substr($schluss, 0, 10);
 $w['schluss_zeit'] = strlen($schluss) > 10 ? substr($schluss, 11, 5) : '';
+$verschieben = true;   // Jahrgänge der Vorlage auf das Rennjahr verschieben
 $fehler = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -50,37 +64,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('index.php');
     }
 
-    $w = [
-        'name'               => feld($_POST, 'name', 150),
+    if (($_POST['aktion'] ?? '') === 'als_vorlage' && $rennen) {
+        $name = feld($_POST, 'vorlage_name', 150);
+        if ($name === '') {
+            flash_set('fehler', 'Bitte einen Namen für die Vorlage angeben.');
+            redirect('rennen.php?id=' . $id);
+        }
+        $ersetzt = vorlage_id_nach_name($name) > 0;
+        $vid = vorlage_aus_rennen($rennen, $name);
+        app_log('app.log', "Vorlage „{$name}“ aus Rennen $id gespeichert von {$user['benutzername']}");
+        flash_set('ok', $ersetzt ? "Die Vorlage „{$name}“ wurde mit diesem Rennen aktualisiert." : "Die Vorlage „{$name}“ wurde gespeichert.");
+        redirect('vorlage.php?id=' . $vid);
+    }
+
+    $w = einstellungen_lesen($_POST) + [
         'datum'              => feld($_POST, 'datum', 10),
-        'startzeit'          => feld($_POST, 'startzeit', 5),
-        'ort'                => feld($_POST, 'ort', 150),
         'anfang_datum'       => feld($_POST, 'anfang_datum', 10),
         'anfang_zeit'        => feld($_POST, 'anfang_zeit', 5),
         'schluss_datum'      => feld($_POST, 'schluss_datum', 10),
         'schluss_zeit'       => feld($_POST, 'schluss_zeit', 5),
-        'typ'                => feld($_POST, 'typ', 6),
-        'mannschaft_groesse' => (int) ($_POST['mannschaft_groesse'] ?? 4),
-        'mannschaft_wertung' => (int) ($_POST['mannschaft_wertung'] ?? 3),
-        'familie_wertung'    => (int) ($_POST['familie_wertung'] ?? 2),
-        'familienwertung_aktiv' => !empty($_POST['familienwertung_aktiv']) ? 1 : 0,
-        'snowboard_aktiv'      => !empty($_POST['snowboard_aktiv']) ? 1 : 0,
-        'snowboard_mannschaft' => !empty($_POST['snowboard_mannschaft']) ? 1 : 0,
-        'snowboard_familie'    => !empty($_POST['snowboard_familie']) ? 1 : 0,
     ];
+    $verschieben = !empty($_POST['verschieben']);
+    $fehler = einstellungen_pruefen($w);
 
     $istDatum = fn(string $d) => (bool) preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) && checkdate((int) substr($d, 5, 2), (int) substr($d, 8, 2), (int) substr($d, 0, 4));
 
-    if ($w['name'] === '') {
-        $fehler[] = 'Bezeichnung fehlt.';
-    }
     if (!$istDatum($w['datum'])) {
         $fehler[] = 'Bitte ein gültiges Renndatum angeben.';
     }
     $istZeit = fn(string $z) => (bool) preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $z);
-    if ($w['startzeit'] !== '' && !$istZeit($w['startzeit'])) {
-        $fehler[] = 'Die Startzeit bitte als Uhrzeit angeben (z. B. 10:00).';
-    }
     if ($w['schluss_zeit'] !== '' && !$istZeit($w['schluss_zeit'])) {
         $fehler[] = 'Die Uhrzeit des Anmeldeschlusses ist ungültig (z. B. 18:00).';
     } elseif ($w['schluss_zeit'] !== '' && $w['schluss_datum'] === '') {
@@ -115,43 +127,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         && $w['anmeldestart'] >= anmeldeschluss(['anmeldeschluss' => $w['anmeldeschluss'], 'datum' => $w['datum'], 'startzeit' => $w['startzeit']])) {
         $fehler[] = 'Der Anmeldestart muss vor dem Anmeldeschluss liegen.';
     }
-    if (!isset(RENNART_TEXT[$w['typ']])) {
-        $fehler[] = 'Bitte eine Rennart wählen.';
-    }
-    if ($w['mannschaft_groesse'] < 2 || $w['mannschaft_groesse'] > 10) {
-        $fehler[] = 'Fahrer pro Mannschaft: 2 bis 10.';
-    }
-    if ($w['mannschaft_wertung'] < 1 || $w['mannschaft_wertung'] > $w['mannschaft_groesse']) {
-        $fehler[] = 'Gewertete Zeiten: mindestens 1 und höchstens so viele wie Fahrer pro Mannschaft.';
-    }
-    if ($w['familie_wertung'] < 1 || $w['familie_wertung'] > 10) {
-        $fehler[] = 'Familienwertung: 1 bis 10 gewertete Zeiten.';
-    }
-
     if (!$fehler) {
-        $werte = [
-            $w['name'], $w['datum'], $w['startzeit'] !== '' ? $w['startzeit'] . ':00' : null, $w['ort'],
-            $w['anmeldestart'] !== '' ? $w['anmeldestart'] : null, $w['anmeldeschluss'] !== '' ? $w['anmeldeschluss'] : null, $w['typ'],
-            $w['mannschaft_groesse'], $w['mannschaft_wertung'], $w['familie_wertung'], $w['familienwertung_aktiv'],
-            $w['snowboard_aktiv'], $w['snowboard_mannschaft'], $w['snowboard_familie'],
+        $termine = [
+            $w['name'], $w['datum'],
+            $w['anmeldestart'] !== '' ? $w['anmeldestart'] : null, $w['anmeldeschluss'] !== '' ? $w['anmeldeschluss'] : null,
         ];
+        $werte = einstellungen_db_werte($w);
         if ($rennen) {
             db()->prepare(
-                'UPDATE rennen SET name = ?, datum = ?, startzeit = ?, ort = ?, anmeldestart = ?, anmeldeschluss = ?, typ = ?,
-                        mannschaft_groesse = ?, mannschaft_wertung = ?, familie_wertung = ?, familienwertung_aktiv = ?,
-                        snowboard_aktiv = ?, snowboard_mannschaft = ?, snowboard_familie = ?
-                  WHERE id = ?'
-            )->execute([...$werte, $id]);
+                'UPDATE rennen SET name = ?, datum = ?, anmeldestart = ?, anmeldeschluss = ?, ' . einstellungen_sql_set() . ' WHERE id = ?'
+            )->execute([...$termine, ...$werte, $id]);
             flash_set('ok', 'Rennen gespeichert.');
         } else {
             db()->prepare(
-                'INSERT INTO rennen (name, datum, startzeit, ort, anmeldestart, anmeldeschluss, typ, mannschaft_groesse, mannschaft_wertung, familie_wertung, familienwertung_aktiv,
-                                     snowboard_aktiv, snowboard_mannschaft, snowboard_familie)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-            )->execute($werte);
+                'INSERT INTO rennen (name, datum, anmeldestart, anmeldeschluss, ' . implode(', ', RENN_EINSTELLUNGEN) . ')
+                 VALUES (?, ?, ?, ?' . str_repeat(', ?', count(RENN_EINSTELLUNGEN)) . ')'
+            )->execute([...$termine, ...$werte]);
             $id = (int) db()->lastInsertId();
-            klassen_aus_vorlage($id);
-            flash_set('ok', 'Rennen angelegt. Die Klassen wurden aus der Vorlage übernommen.');
+            if ($vorlage) {
+                $um = $verschieben ? (int) substr($w['datum'], 0, 4) - (int) $vorlage['saison'] : 0;
+                rennen_klassen_aus_vorlage($id, $vorlageId, $um);
+                flash_set('ok', "Rennen aus der Vorlage „{$vorlage['name']}“ angelegt."
+                    . ($um !== 0 ? ' Die Jahrgänge der Klassen wurden um ' . abs($um) . ($um > 0 ? ' erhöht.' : ' verringert.') : ' Die Klassen wurden unverändert übernommen.'));
+            } else {
+                klassen_aus_vorlage($id);
+                flash_set('ok', 'Rennen angelegt. Die Klassen wurden aus der Klassen-Vorlage übernommen.');
+            }
         }
         redirect('index.php?rennen=' . $id);
     }
@@ -164,7 +165,10 @@ $warnung = $rennen && $anzahl > 0
 admin_kopf($rennen ? 'Rennen bearbeiten' : 'Neues Rennen', $user, 'rennen');
 ?>
 <p><a class="btn2" href="index.php<?= $rennen ? '?rennen=' . $id : '' ?>">← Zurück</a></p>
-<h1 style="font-size:26px"><?= $rennen ? 'Rennen bearbeiten: ' . e($rennen['name']) : 'Neues Rennen anlegen' ?></h1>
+<h1 style="font-size:26px"><?= $rennen ? 'Rennen bearbeiten: ' . e($rennen['name']) : ($vorlage ? 'Neues Rennen aus Vorlage: ' . e($vorlage['name']) : 'Neues Rennen anlegen') ?></h1>
+<?php if (!$rennen && !$vorlage): ?>
+  <p class="hinweis">Tipp: Für die Rennen des Vereins gibt es <a href="vorlagen.php">Vorlagen</a> mit allen Einstellungen und Klassen.</p>
+<?php endif; ?>
 
 <?php if ($fehler): ?>
   <div class="meldung fehler" role="alert"><strong>Bitte prüfen:</strong><ul><?php foreach ($fehler as $f): ?><li><?= e($f) ?></li><?php endforeach; ?></ul></div>
@@ -176,31 +180,11 @@ admin_kopf($rennen ? 'Rennen bearbeiten' : 'Neues Rennen', $user, 'rennen');
 <form method="post" action="rennen.php" class="box">
   <?= csrf_field() ?>
   <input type="hidden" name="id" value="<?= $id ?>">
+  <?php if ($vorlage): ?><input type="hidden" name="vorlage" value="<?= $vorlageId ?>"><?php endif; ?>
   <div class="renn-bloecke">
     <fieldset class="block">
       <legend class="schritt">Renndetails</legend>
-      <div class="felder zwei">
-        <label class="feld ganz">Bezeichnung *<input class="eingabe" name="name" value="<?= e($w['name']) ?>" maxlength="150" required></label>
-        <label class="feld">Renndatum *<input class="eingabe" type="date" name="datum" value="<?= e($w['datum']) ?>" required></label>
-        <label class="feld">Startzeit<input class="eingabe" type="time" name="startzeit" value="<?= e($w['startzeit']) ?>" placeholder="10:00"><span class="klein">wird auf der Anmeldeseite angezeigt</span></label>
-        <label class="feld ganz">Ort / Piste<input class="eingabe" name="ort" value="<?= e($w['ort']) ?>" maxlength="150"></label>
-        <label class="feld ganz">Rennart *
-          <select class="eingabe" name="typ">
-            <?php foreach (RENNART_TEXT as $k => $t): ?>
-              <option value="<?= $k ?>"<?= $w['typ'] === $k ? ' selected' : '' ?>><?= e($t) ?></option>
-            <?php endforeach; ?>
-          </select>
-        </label>
-        <label class="feld">Fahrer pro Mannschaft<input class="eingabe" type="number" min="2" max="10" name="mannschaft_groesse" value="<?= (int) $w['mannschaft_groesse'] ?>"><span class="klein">nur bei Mannschafts- und kombinierten Rennen</span></label>
-        <label class="feld">Davon gewertet (beste Zeiten)<input class="eingabe" type="number" min="1" max="10" name="mannschaft_wertung" value="<?= (int) $w['mannschaft_wertung'] ?>"></label>
-        <label class="haekchen" style="align-self:end;min-height:44px;align-items:center"><input type="checkbox" name="familienwertung_aktiv" value="1"<?= (int) $w['familienwertung_aktiv'] === 1 ? ' checked' : '' ?>> Familienwertung bei diesem Rennen</label>
-        <label class="feld">Familienwertung: gewertete Zeiten<input class="eingabe" type="number" min="1" max="10" name="familie_wertung" value="<?= (int) $w['familie_wertung'] ?>"></label>
-        <div class="snowboard ganz">
-          <label class="haekchen"><input type="checkbox" name="snowboard_aktiv" value="1"<?= (int) $w['snowboard_aktiv'] === 1 ? ' checked' : '' ?>> <span><strong>Snowboard anbieten</strong><br><span class="klein">Auswahl Ski/Snowboard im Formular; Snowboarder ohne Klasse, Wertung nur weiblich/männlich</span></span></label>
-          <label class="haekchen"><input type="checkbox" name="snowboard_mannschaft" value="1"<?= (int) $w['snowboard_mannschaft'] === 1 ? ' checked' : '' ?>> Snowboarder dürfen in Mannschaften fahren</label>
-          <label class="haekchen"><input type="checkbox" name="snowboard_familie" value="1"<?= (int) $w['snowboard_familie'] === 1 ? ' checked' : '' ?>> Snowboarder zählen zur Familienwertung</label>
-        </div>
-      </div>
+      <?php einstellungen_felder($w, 'Bezeichnung', '<label class="feld">Renndatum *<input class="eingabe" type="date" name="datum" value="' . e($w['datum']) . '" required></label>'); ?>
     </fieldset>
     <fieldset class="block">
       <legend class="schritt">Termine der Online-Anmeldung</legend>
@@ -222,6 +206,31 @@ admin_kopf($rennen ? 'Rennen bearbeiten' : 'Neues Rennen', $user, 'rennen');
       </div>
     </fieldset>
   </div>
+  <?php if ($vorlage):
+      $vKlassen = klassen_der_vorlage($vorlageId);
+      $jahr = $w['datum'] !== '' ? (int) substr($w['datum'], 0, 4) : rennjahr_vorschlag();
+      $um = $jahr - (int) $vorlage['saison'];
+  ?>
+  <div style="margin-top:22px">
+    <p class="schritt">Klassen aus der Vorlage (Saison <?= (int) $vorlage['saison'] ?>)</p>
+    <?php if (!$vKlassen): ?>
+      <p class="hinweis">Die Vorlage hat keine Klassen. Du kannst sie danach beim Rennen eintragen.</p>
+    <?php else: ?>
+    <div class="tabelle-box" style="max-width:640px">
+      <table class="liste">
+        <thead><tr><th>Klasse</th><th>In der Vorlage</th><th>Für ein Rennen <?= $jahr ?></th></tr></thead>
+        <tbody>
+        <?php foreach ($vKlassen as $i => $k): $n = jahrgaenge_verschieben([$k], $um)[0]; ?>
+          <tr><td><?= e($k['name']) ?></td><td class="grau"><?= $k['von'] ?> – <?= $k['bis'] ?></td><td><strong><?= $n['von'] ?> – <?= $n['bis'] ?></strong></td></tr>
+        <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+    <label class="haekchen" style="margin-top:10px"><input type="checkbox" name="verschieben" value="1"<?= $verschieben ? ' checked' : '' ?>>
+      <span>Jahrgänge auf das Rennjahr verschieben (Jahr des Renndatums − <?= (int) $vorlage['saison'] ?>). Ohne Häkchen unverändert übernehmen.</span></label>
+    <?php endif; ?>
+  </div>
+  <?php endif; ?>
   <div class="knoepfe" style="margin-top:18px">
     <button class="btn" type="submit"><?= $rennen ? 'Änderungen speichern' : 'Rennen anlegen' ?></button>
     <a class="btn2" href="index.php<?= $rennen ? '?rennen=' . $id : '' ?>">Abbrechen</a>
@@ -234,6 +243,18 @@ admin_kopf($rennen ? 'Rennen bearbeiten' : 'Neues Rennen', $user, 'rennen');
   <p class="hinweis">Welche Jahrgänge in welche Klasse fallen, legst du je Rennen fest.</p>
   <p><a class="btn2" href="klassen.php?rennen=<?= $id ?>">Klassen dieses Rennens bearbeiten</a></p>
 </div>
+<form method="post" action="rennen.php" class="box">
+  <?= csrf_field() ?>
+  <input type="hidden" name="id" value="<?= $id ?>">
+  <input type="hidden" name="aktion" value="als_vorlage">
+  <h2>Als Vorlage speichern</h2>
+  <p class="hinweis">Speichert alle Einstellungen und die Klassen dieses Rennens (ohne Termine und Anmeldungen) als <a href="vorlagen.php">Vorlage</a>
+    für das nächste Jahr. Gibt es schon eine Vorlage mit diesem Namen, wird sie ersetzt.</p>
+  <div class="felder">
+    <label class="feld">Name der Vorlage<input class="eingabe" name="vorlage_name" value="<?= e(name_ohne_jahr((string) $rennen['name'])) ?>" maxlength="150" required></label>
+  </div>
+  <p><button class="btn2" type="submit">Als Vorlage speichern</button></p>
+</form>
 <form method="post" action="rennen.php" class="box">
   <?= csrf_field() ?>
   <input type="hidden" name="id" value="<?= $id ?>">

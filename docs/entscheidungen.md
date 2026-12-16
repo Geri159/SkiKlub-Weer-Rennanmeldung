@@ -22,4 +22,7 @@
 | Schrift | Open Sans als Datei in `public/assets/fonts/` (OFL-Lizenz), nicht von Google geladen | keine Datenübertragung an Google (DSGVO), gleiche Schrift wie skweer.at |
 | Zeit-Spalte im Export | als Text formatiert | Excel wandelt „0:58,42“ sonst in eine Uhrzeit um; der Import versteht trotzdem beides |
 | Verwaltungs-Link | kleiner Link unten auf den öffentlichen Seiten, abschaltbar | Wunsch Verein; der Login schützt die Verwaltung, nicht das Verstecken der Adresse |
-| Startliste | öffentlich ab der ersten Anmeldung, ohne Freigabe; Einwilligungstext deckt Start- und Ergebnisliste ab | Wunsch Verein; Teilnehmer sehen, wer schon angemeldet ist |
+| Nennliste (früher „Startliste“) | öffentlich ab der ersten Anmeldung, ohne Freigabe; Einwilligungstext deckt Nenn- und Ergebnisliste ab | Wunsch Verein; Teilnehmer sehen, wer schon angemeldet ist |
+| Startnummer | vergibt das Zeitnehmungsprogramm; Übernahme per Excel-Import (Spalte „Startnr.“), nicht im Anmeldeformular | Verein, Dezember 2026 |
+| Rennvorlagen | je Rennen des Vereins eine Vorlage mit eigener Klassentabelle und Saison; beim Anlegen werden die Jahrgänge auf das Rennjahr verschoben | genau 3 gleichbleibende Rennen pro Jahr (Kriterienliste Verein, Dezember 2026) |
+| 3-Dörfer-Kombination | 3 bis 4 Fahrer, Verein/Körperschaft Pflicht, nur Mannschaftswertung, Mannschaft in der höchsten Klasse ihrer Mitglieder, keine Trennung m/w | Verein, Dezember 2026 |

@@ -30,9 +30,9 @@ try {
     $pruefungen[] = ['Datenbank-Verbindung', 'MySQL ' . $version, true];
 
     $tabellen = db()->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
-    foreach (['rennen', 'mannschaft', 'teilnehmer', 'benutzer', 'login_fehlversuch'] as $t) {
+    foreach (['rennen', 'mannschaft', 'teilnehmer', 'benutzer', 'login_fehlversuch', 'klasse_vorlage', 'rennen_klasse', 'rennen_vorlage', 'vorlage_klasse'] as $t) {
         $da = in_array($t, $tabellen, true);
-        $anzahl = $da ? (int) db()->query("SELECT COUNT(*) FROM `$t`")->fetchColumn() . ' Zeilen' : 'fehlt – schema.sql einspielen';
+        $anzahl = $da ? (int) db()->query("SELECT COUNT(*) FROM `$t`")->fetchColumn() . ' Zeilen' : 'fehlt – schema.sql bzw. Migration einspielen';
         $pruefungen[] = ["Tabelle $t", $anzahl, $da];
     }
 

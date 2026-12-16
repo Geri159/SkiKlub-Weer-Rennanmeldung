@@ -51,9 +51,9 @@ seite_kopf('Datenschutzerklärung');
 
   <h2>Wozu und auf welcher Grundlage</h2>
   <ul>
-    <li><strong>Durchführung des Rennens</strong> (Startliste, Zeitnehmung, Wertung, Nenngeld, Bestätigungsmail, Rückfragen):
+    <li><strong>Durchführung des Rennens</strong> (Nennliste, Startnummern, Zeitnehmung, Wertung, Nenngeld, Bestätigungsmail, Rückfragen):
       zur Erfüllung der Teilnahme, die Sie mit der Anmeldung anfragen (Art. 6 Abs. 1 lit. b DSGVO).</li>
-    <li><strong>Veröffentlichung</strong> von Name, Jahrgang, Kategorie, Klasse, Mannschaft und Zeit in der Startliste und in den
+    <li><strong>Veröffentlichung</strong> von Name, Jahrgang, Kategorie, Klasse, Mannschaft (bei Mannschaftsrennen mit Verein/Körperschaft), Startnummer und Zeit in der Nennliste und in den
       Ergebnislisten auf der Homepage des Vereins: auf Grund Ihrer Einwilligung (Art. 6 Abs. 1 lit. a DSGVO).
       Bei Minderjährigen erteilt die Einwilligung ein Elternteil. E-Mail-Adressen, Wohnort, Handynummern und Nenngeld werden nie veröffentlicht.</li>
     <li><strong>Sicherheit der Verwaltung</strong> (Anmeldung der Vereinsverantwortlichen, Sperre nach Fehlversuchen mit IP-Adresse,

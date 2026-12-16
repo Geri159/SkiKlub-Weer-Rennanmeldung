@@ -1,6 +1,7 @@
 <?php
 /**
- * Zeiten aus der exportierten Excel-Datei importieren: hochladen → Vorschau mit Prüfung → übernehmen.
+ * Zeiten und Startnummern aus der exportierten Excel-Datei importieren: hochladen → Vorschau mit Prüfung → übernehmen.
+ * Die Startnummern vergibt das Zeitnehmungsprogramm; sie stehen in der Spalte "Startnr.".
  * Für Administratoren und Auswerter.
  */
 declare(strict_types=1);
@@ -30,19 +31,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aktion'] ?? '') === 'ueber
         redirect('import.php?rennen=' . $rennenId);
     }
     $pdo = db();
-    $stmt = $pdo->prepare('UPDATE teilnehmer SET zeit = ?, status = ? WHERE id = ? AND rennen_id = ?');
+    $stmtZeit = $pdo->prepare('UPDATE teilnehmer SET zeit = ?, status = ? WHERE id = ? AND rennen_id = ?');
+    $stmtNr = $pdo->prepare('UPDATE teilnehmer SET startnummer = ? WHERE id = ? AND rennen_id = ?');
     $anzahl = 0;
+    $nummern = 0;
     $pdo->beginTransaction();
     foreach ($daten['zeilen'] as $e) {
-        if ($e['ok'] && $e['aendern']) {
-            $stmt->execute([$e['neu']['zeit'], $e['neu']['status'], $e['id'], $rennenId]);
+        if ($e['ok'] && !empty($e['zeit_aendern'])) {
+            $stmtZeit->execute([$e['neu']['zeit'], $e['neu']['status'], $e['id'], $rennenId]);
             $anzahl++;
+        }
+        if ($e['ok'] && !empty($e['nr_aendern'])) {
+            $stmtNr->execute([$e['nr_neu'], $e['id'], $rennenId]);
+            $nummern++;
         }
     }
     $pdo->commit();
     unset($_SESSION['import'][$rennenId]);
-    app_log('app.log', "Zeit-Import Rennen $rennenId: $anzahl Zeiten von {$user['benutzername']} ({$daten['datei']})");
-    flash_set('ok', $anzahl === 1 ? '1 Zeit übernommen. Die Wertungen sind neu berechnet.' : "$anzahl Zeiten übernommen. Die Wertungen sind neu berechnet.");
+    app_log('app.log', "Import Rennen $rennenId: $anzahl Zeiten, $nummern Startnummern von {$user['benutzername']} ({$daten['datei']})");
+    $teile = [];
+    if ($anzahl || !$nummern) {
+        $teile[] = $anzahl === 1 ? '1 Zeit' : "$anzahl Zeiten";
+    }
+    if ($nummern) {
+        $teile[] = $nummern === 1 ? '1 Startnummer' : "$nummern Startnummern";
+    }
+    flash_set('ok', implode(' und ', $teile) . ' übernommen.' . ($anzahl ? ' Die Wertungen sind neu berechnet.' : ''));
     redirect($zurueck);
 }
 
@@ -81,18 +95,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aktion'] ?? '') === 'hochl
                 $kopf = array_map(fn($v) => mb_strtolower(trim((string) $v)), $daten[0] ?? []);
                 $spId = array_search('id', $kopf, true);
                 $spZeit = array_search('zeit', $kopf, true);
-                if ($spId === false || $spZeit === false) {
-                    $fehler = 'Die Spalten "ID" und "Zeit" wurden in der ersten Zeile nicht gefunden.';
+                $spNr = false;   // Startnummer (optional)
+                foreach (['startnr.', 'startnr', 'startnummer', 'stnr.', 'stnr'] as $titel) {
+                    if ($spNr === false) {
+                        $spNr = array_search($titel, $kopf, true);
+                    }
+                }
+                if ($spId === false || ($spZeit === false && $spNr === false)) {
+                    $fehler = 'Die Spalte "ID" und die Spalte "Zeit" oder "Startnr." wurden in der ersten Zeile nicht gefunden.';
                 } else {
                     $zeilen = [];
                     foreach (array_slice($daten, 1, null, true) as $i => $r) {
-                        $zeilen[$i + 1] = ['id' => $r[$spId] ?? null, 'zeit' => $r[$spZeit] ?? null];
+                        $zeilen[$i + 1] = ['id' => $r[$spId] ?? null, 'zeit' => $spZeit !== false ? ($r[$spZeit] ?? null) : null];
+                        if ($spNr !== false) {
+                            $zeilen[$i + 1]['startnr'] = $r[$spNr] ?? null;
+                        }
                     }
                     $vorschau = import_pruefen($zeilen, teilnehmer_nach_id($rennenId));
                     $_SESSION['import'][$rennenId] = [
                         'token'  => bin2hex(random_bytes(16)),
                         'datei'  => basename((string) $f['name']),
                         'zeilen' => $vorschau,
+                        'mit_nr' => $spNr !== false,
                     ];
                 }
             }
@@ -103,10 +127,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aktion'] ?? '') === 'hochl
     }
 }
 
-admin_kopf('Zeiten importieren', $user, 'rennen');
+admin_kopf('Zeiten und Startnummern importieren', $user, 'rennen');
 ?>
 <p><a class="btn2" href="<?= e($zurueck) ?>">← Zurück zum Rennen</a></p>
-<h1 style="font-size:26px">Zeiten importieren: <?= e($rennen['name']) ?></h1>
+<h1 style="font-size:26px">Zeiten und Startnummern importieren: <?= e($rennen['name']) ?></h1>
 
 <?php if ($fehler): ?><div class="meldung fehler" role="alert"><?= e($fehler) ?></div><?php endif; ?>
 
@@ -114,7 +138,8 @@ admin_kopf('Zeiten importieren', $user, 'rennen');
 <div class="box">
   <ol style="margin:0 0 16px;padding-left:20px">
     <li>In der Verwaltung mit „Excel exportieren“ die Liste holen.</li>
-    <li>Im Blatt „Teilnehmer“ die Spalte „Zeit“ ausfüllen, z. B. <strong>0:58,42</strong> – oder <strong>DNF</strong>, <strong>DNS</strong>, <strong>DSQ</strong>. Die Spalte „ID“ nicht verändern.</li>
+    <li>Im Blatt „Teilnehmer“ die Spalte „Zeit“ ausfüllen, z. B. <strong>0:58,42</strong> – oder <strong>DNF</strong>, <strong>DNS</strong>, <strong>DSQ</strong>.
+      Die Startnummern aus der Zeitnehmung kommen in die Spalte „Startnr.“. Die Spalte „ID“ nicht verändern. Leere Zellen bleiben unverändert.</li>
     <li>Datei hier hochladen, Vorschau prüfen und übernehmen.</li>
   </ol>
   <form method="post" action="import.php" enctype="multipart/form-data">
@@ -129,20 +154,24 @@ admin_kopf('Zeiten importieren', $user, 'rennen');
 </div>
 <?php else:
     $ok = count(array_filter($vorschau, fn($e) => $e['ok'] && $e['aendern']));
+    $okZeit = count(array_filter($vorschau, fn($e) => $e['ok'] && $e['zeit_aendern']));
+    $okNr = count(array_filter($vorschau, fn($e) => $e['ok'] && $e['nr_aendern']));
     $fehlerhaft = count(array_filter($vorschau, fn($e) => !$e['ok']));
     $daten = $_SESSION['import'][$rennenId];
+    $mitNr = !empty($daten['mit_nr']);
 ?>
 <div class="box">
-  <p><strong><?= e($daten['datei']) ?></strong> · <?= $ok ?> Zeiten werden übernommen<?php if ($fehlerhaft): ?> · <span style="color:#A61B1B;font-weight:600"><?= $fehlerhaft ?> Zeilen mit Fehler</span><?php endif; ?></p>
+  <p><strong><?= e($daten['datei']) ?></strong> · <?= $okZeit ?> Zeiten<?= $mitNr ? ' und ' . $okNr . ' Startnummern' : '' ?> werden übernommen<?php if ($fehlerhaft): ?> · <span style="color:#A61B1B;font-weight:600"><?= $fehlerhaft ?> Zeilen mit Fehler</span><?php endif; ?></p>
   <div class="tabelle-box">
     <table class="liste">
-      <thead><tr><th>Zeile</th><th>ID</th><th>Name</th><th class="zahl">bisher</th><th class="zahl">in Datei</th><th>Prüfung</th></tr></thead>
+      <thead><tr><th>Zeile</th><th>ID</th><th>Name</th><?php if ($mitNr): ?><th class="zahl">Startnr. bisher</th><th class="zahl">Startnr. in Datei</th><?php endif; ?><th class="zahl">Zeit bisher</th><th class="zahl">Zeit in Datei</th><th>Prüfung</th></tr></thead>
       <tbody>
       <?php foreach ($vorschau as $e): ?>
         <tr>
           <td class="klein"><?= (int) $e['zeile'] ?></td>
           <td><?= e($e['id']) ?></td>
           <td><?= e($e['name']) ?></td>
+          <?php if ($mitNr): ?><td class="zahl"><?= e($e['nr_bisher']) ?></td><td class="zahl"><?= e($e['nr_roh']) ?></td><?php endif; ?>
           <td class="zahl"><?= e($e['bisher']) ?></td>
           <td class="zahl"><?= e($e['roh']) ?></td>
           <td class="umbruch" style="font-weight:600;color:<?= !$e['ok'] ? '#A61B1B' : ($e['aendern'] ? '#1E6B3E' : '#5A5E57') ?>"><?= e($e['meldung']) ?></td>
@@ -159,7 +188,7 @@ admin_kopf('Zeiten importieren', $user, 'rennen');
       <input type="hidden" name="rennen" value="<?= $rennenId ?>">
       <input type="hidden" name="aktion" value="uebernehmen">
       <input type="hidden" name="token" value="<?= e($daten['token']) ?>">
-      <button class="btn" type="submit"><?= $ok === 1 ? '1 Zeit übernehmen' : $ok . ' Zeiten übernehmen' ?></button>
+      <button class="btn" type="submit"><?= $ok === 1 ? '1 Änderung übernehmen' : $ok . ' Änderungen übernehmen' ?></button>
     </form>
     <?php endif; ?>
     <a class="btn2" href="import.php?rennen=<?= $rennenId ?>">Andere Datei</a>

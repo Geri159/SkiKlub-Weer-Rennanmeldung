@@ -2,7 +2,7 @@
 /**
  * Anmeldung nachträglich korrigieren (Tippfehler usw.). Nur Administrator und Rennleiter.
  *   anmeldung.php?teilnehmer=ID  → Person bearbeiten (Name, Jahrgang, Kategorie, Ski/Snowboard, E-Mail, Wohnort, Handy, Familie)
- *   anmeldung.php?mannschaft=ID  → Mannschaft bearbeiten (Name, E-Mail und Handynummer der Ansprechperson)
+ *   anmeldung.php?mannschaft=ID  → Mannschaft bearbeiten (Name, Verein/Körperschaft, E-Mail und Handynummer der Ansprechperson)
  * Zeiten, Nenngeld und die Zuordnung zur Mannschaft bleiben unverändert.
  * Funktioniert auch nach dem Anmeldeschluss.
  */
@@ -44,6 +44,8 @@ if (!$rennen || (!$tn && !$mannschaft)) {
     redirect('index.php');
 }
 $familie = mit_familienwertung($rennen);
+// Verein/Körperschaft: wenn das Rennen ihn abfragt oder schon einer gespeichert ist
+$mitVerein = $mannschaft && (mit_verein($rennen) || (string) $mannschaft['verein'] !== '');
 // Auswahl Ski/Snowboard: wenn das Rennen sie anbietet (bei Mannschaften nur, wenn erlaubt) oder die Person schon Snowboard fährt
 $snowboard = $tn && (ist_snowboard($tn) || (empty($tn['mannschaft_id']) ? mit_snowboard($rennen) : snowboard_in_mannschaft($rennen)));
 
@@ -74,6 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $werte = $_POST;
     } else {
         $name = feld($_POST, 'team_name');
+        $teamVerein = $mitVerein ? feld($_POST, 'team_verein', 150) : (string) $mannschaft['verein'];
         $kontakt = mb_strtolower(feld($_POST, 'team_email', 190));
         if ($name === '') {
             $fehler[] = 'Mannschaftsname fehlt.';
@@ -98,7 +101,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         if (!$fehler) {
             try {
-                db()->prepare('UPDATE mannschaft SET name = ?, kontakt_email = ?, kontakt_handy = ? WHERE id = ?')->execute([$name, $kontakt, $kontaktHandy, $mId]);
+                db()->prepare('UPDATE mannschaft SET name = ?, verein = ?, kontakt_email = ?, kontakt_handy = ? WHERE id = ?')->execute([$name, $teamVerein, $kontakt, $kontaktHandy, $mId]);
             } catch (PDOException $ex) {
                 if ($ex->getCode() !== '23000') {
                     throw $ex;
@@ -121,7 +124,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'wohnort' => (string) ($tn['wohnort'] ?? ''), 'handy' => (string) ($tn['handy'] ?? ''),
         'familienwertung' => (int) $tn['familienwertung'] === 1, 'familie' => (string) ($tn['familie'] ?? ''),
     ] : [
-        'team_name' => $mannschaft['name'], 'team_email' => $mannschaft['kontakt_email'],
+        'team_name' => $mannschaft['name'], 'team_verein' => (string) $mannschaft['verein'], 'team_email' => $mannschaft['kontakt_email'],
         'team_handy' => (string) ($mannschaft['kontakt_handy'] ?? ''),
     ];
 }
@@ -199,6 +202,9 @@ admin_kopf('Anmeldung bearbeiten', $user, 'rennen');
   <input type="hidden" name="mannschaft" value="<?= $mId ?>">
   <div class="felder">
     <label class="feld">Mannschaftsname *<input class="<?= klasse_feld($markiert, 'team_name') ?>" name="team_name" value="<?= wert($werte, 'team_name') ?>" maxlength="100" required></label>
+    <?php if ($mitVerein): ?>
+    <label class="feld">Verein / Körperschaft<input class="<?= klasse_feld($markiert, 'team_verein') ?>" name="team_verein" value="<?= wert($werte, 'team_verein') ?>" maxlength="150"></label>
+    <?php endif; ?>
     <label class="feld">E-Mail Ansprechperson *<input class="<?= klasse_feld($markiert, 'team_email') ?>" type="email" name="team_email" value="<?= wert($werte, 'team_email') ?>" maxlength="190" required></label>
     <label class="feld">Handynummer Ansprechperson<input class="<?= klasse_feld($markiert, 'team_handy') ?>" type="tel" name="team_handy" value="<?= wert($werte, 'team_handy') ?>" maxlength="30"></label>
   </div>
